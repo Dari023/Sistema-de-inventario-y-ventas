@@ -73,20 +73,32 @@ def validar_rut_chileno(value):
 
 class ProductoVarianteSerializer(serializers.ModelSerializer):
     precio_final = serializers.ReadOnlyField()
+    descuento_porcentaje = serializers.ReadOnlyField(source='porcentaje_descuento')
 
     class Meta:
         model = ProductoVariante
-        fields = ['id', 'talla', 'precio', 'precio_final', 'stock_actual', 'a_pedido']
+        fields = ['id', 'talla', 'precio', 'precio_final', 'descuento_porcentaje', 'stock_actual', 'a_pedido']
 
 class ProductoSerializer(serializers.ModelSerializer):
-    descuento_porcentaje = serializers.IntegerField(read_only = True)
+    descuento_porcentaje = serializers.ReadOnlyField(source='porcentaje_descuento')
     precio_final = serializers.DecimalField(max_digits=10, decimal_places=0, read_only=True)
     variantes = ProductoVarianteSerializer(many=True, read_only=True)
     categoria_nombre = serializers.ReadOnlyField(source='categoria.nombre')
 
     class Meta:
         model = Producto
+        read_only_fields = ['tipo_descuento', 'descuento_monto']
         fields = '__all__'
+
+    def validate(self, datos):
+        producto = self.instance or Producto()
+
+        try:
+            producto.validar_precio_descuento(datos.get('precio', producto.precio))
+        except DjangoValidationError as error:
+            raise serializers.ValidationError({'precio': error.messages})
+
+        return datos
 
 class CategoriaProductoSerializer(serializers.ModelSerializer):
     class Meta:
@@ -107,15 +119,30 @@ class DetallePedidoSerializer(serializers.ModelSerializer):
     class Meta:
         model = DetallePedido
         fields = ["id", "producto", 'producto_id', 'variante_id', 'talla', "producto_nombre", "producto_imagen", "cantidad", 
-                    "precio_unitario", "subtotal"]
+                    "precio_unitario", "subtotal", 'precio_original_unitario']
 
     def to_representation(self, detalle):
         datos = super().to_representation(detalle)
 
         if self.context.get('es_carrito'):
             precio = detalle.precio_vigente
-            datos['precio_unitario'] = format(precio, "f")
-            datos['subtotal'] = format(precio * detalle.cantidad, "f")
+
+            original = (detalle.variante.precio if detalle.variante_id else detalle.producto.precio)
+
+            datos['precio_unitario'] = format(precio, 'f')
+            datos['subtotal'] = format(precio * detalle.cantidad, 'f')
+            datos['precio_original_unitario'] = format(original, 'f')
+
+        original = datos.get('precio_original_unitario')
+        precio = datos.get('precio_unitario')
+
+        if original is not None and precio is not None:
+            ahorro = max(Decimal('0'), Decimal(str(original)) - Decimal(str(precio)))
+        else:
+            ahorro = Decimal('0')
+
+        datos['descuento_unitario'] = format(ahorro, 'f')
+        datos['descuento_total'] = format(ahorro * detalle.cantidad, 'f')
 
         return datos
 

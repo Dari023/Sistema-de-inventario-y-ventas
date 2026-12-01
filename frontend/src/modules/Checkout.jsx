@@ -378,6 +378,12 @@ export const Checkout = () => {
                 <div className="checkout-producto-info">
                   <h3>{item.producto_nombre}</h3>
                   <p>Cantidad: {item.cantidad}</p>
+
+                  {Number(item.descuento_unitario) > 0 && (
+                    <p className="small text-secondary">
+                      Ahorro en estos productos: {formatoPrecio(item.descuento_total)}
+                    </p>
+                  )}
                 </div>
 
                 <strong className="checkout-subtotal">

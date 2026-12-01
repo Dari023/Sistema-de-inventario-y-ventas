@@ -101,6 +101,19 @@ export const CompraDetail = () => {
                   {detalle.talla && <span>Talla: {detalle.talla} · </span>}
                   Cantidad: {detalle.cantidad}
                 </p>
+                <p className="comprobante-texto small mb-0">Precio unitario: {formatoMonto.format(Number(detalle.precio_unitario))}</p>
+
+                {Number(detalle.descuento_unitario) > 0 && (
+                  <p className="comprobante-texto small mb-0">
+                    Antes: {formatoMonto.format(Number(detalle.precio_original_unitario))}
+                    {' · '}Descuento por unidad: {formatoMonto.format(
+                      Number(detalle.descuento_unitario)
+                    )}
+                    {' · '}Ahorro total: {formatoMonto.format(
+                      Number(detalle.descuento_total)
+                    )}
+                  </p>
+                )}
               </div>
 
               <span className = 'comprobante-subtotal'>

@@ -365,9 +365,17 @@ def _formulario_producto(request, producto):
     campo_tiempo.disabled = tiene_tallas
 
     if es_post:
+        tallas_validas = all([fila.is_valid() for _, _, fila in filas_tallas])
+
+        if tiene_tallas and tallas_validas:
+            form.initial['precio'] = min(
+                fila.cleaned_data['precio']
+                for _, _, fila in filas_tallas
+                if fila.cleaned_data['ofrecer']
+            )
+
         producto_valido = form.is_valid()
         materiales_validos = materiales.is_valid()
-        tallas_validas = all([fila.is_valid() for _, _, fila in filas_tallas])
 
         if tiene_tallas and materiales_validos:
             campos_tallas = [

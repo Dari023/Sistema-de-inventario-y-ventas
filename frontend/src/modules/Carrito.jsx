@@ -90,6 +90,13 @@ const eliminarProducto = (detalleId) => {
                           Precio unitario: {formatoPrecio(item.precio_unitario)}
                         </p>
 
+                        {Number(item.descuento_unitario) > 0 && (
+                          <p className="small text-secondary">
+                            Antes: <del>{formatoPrecio(item.precio_original_unitario)}</del>
+                            {' · '}Ahorro: {formatoPrecio(item.descuento_total)}
+                          </p>
+                        )}
+
                         <button type="button" className="carrito-eliminar" onClick={() => eliminarProducto(item.id)}>
                           Eliminar
                         </button>

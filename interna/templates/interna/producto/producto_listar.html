@@ -53,8 +53,8 @@
                     <td>{{ producto.categoria }}</td>
                     <td data-order='{{ producto.precio_final|unlocalize }}'>
                         ${{ producto.precio_final|floatformat:"0g" }}
-                        {% if producto.descuento_porcentaje %}
-                            <small>(−{{ producto.descuento_porcentaje }} %)</small>
+                        {% if producto.porcentaje_descuento %}
+                            <small>(−{{ producto.porcentaje_descuento|floatformat:"-1" }} %)</small>
                         {% endif %}
                     </td>
                     <td>{{ producto.stock_para_mostrar }}</td>

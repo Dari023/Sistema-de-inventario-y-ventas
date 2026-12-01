@@ -32,27 +32,41 @@ class ProductoForm(forms.ModelForm):
     class Meta:
         model = Producto
         exclude = ["stock_actual"]
-        labels = {'descuento_porcentaje': 'Descuento'}
+        labels = {'tipo_descuento': 'Tipo de Descuento', 'descuento_porcentaje': 'Descuento (%)',  'descuento_monto': 'Descuento por Monto (CLP)'}
         widgets = {
             'nombre': forms.TextInput(attrs={'class': 'form-control'}),
             'precio': forms.NumberInput(attrs={'class': 'form-control'}),
             'descuento_porcentaje': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'max': 99}),
             'descripcion': forms.Textarea(attrs={'class': 'form-control'}),
             'imagen': forms.FileInput(attrs={'class': 'form-control'}),
-            'categoria': forms.Select(attrs={'class': 'form-select'})
+            'categoria': forms.Select(attrs={'class': 'form-select'}),
+            'tipo_descuento': forms.Select(attrs={'class': 'form-select'}),
+            'descuento_monto': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'step': 1})
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
+        for campo in ('descuento_porcentaje', 'descuento_monto'):
+            self.fields[campo].required = False
+
         self.fields["categoria"].queryset = (
         CategoriaProducto.objects.filter(activo=True).order_by("nombre"))
         self.fields["categoria"].empty_label = "Selecciona una Opción"
-        self.fields["categoria"].error_messages["invalid_choice"] = (
-        "Selecciona una Categoría que se Encuentre Activa."
-        )
+        self.fields["categoria"].error_messages["invalid_choice"] = ("Selecciona una Categoría que se Encuentre Activa")
         if not self.instance.pk:
             self.fields["activo"].initial = False
+
+    def clean(self):
+        datos = super().clean()
+        por_monto = datos.get('tipo_descuento') == 'monto'
+
+        datos['descuento_porcentaje'] = (0 if por_monto else datos.get('descuento_porcentaje') or 0)
+        datos['descuento_monto'] = ((datos.get('descuento_monto') or Decimal('0'))
+            if por_monto else Decimal('0')
+        )
+
+        return datos
 
 class ProductoVarianteForm(forms.Form):
     ofrecer = forms.BooleanField(required=False)

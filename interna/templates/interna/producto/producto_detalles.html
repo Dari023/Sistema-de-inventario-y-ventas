@@ -59,7 +59,13 @@
                     </div>
                     <div>
                         <dt>Descuento</dt>
-                        <dd>{{ producto.descuento_porcentaje }} %</dd>
+                        <dd>
+                            {% if producto.tipo_descuento == 'monto' %}
+                                ${{ producto.descuento_monto|floatformat:"0g" }} por unidad
+                            {% else %}
+                                {{ producto.descuento_porcentaje }} %
+                            {% endif %}
+                        </dd>
                     </div>
 
                     {% if not variantes %}

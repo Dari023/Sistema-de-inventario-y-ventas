@@ -56,6 +56,7 @@ export const ProductoDetalles = () => {
   const precioOriginal = Number(opcionPrecio.precio);
   const precio = Number(opcionPrecio.precio_final ?? opcionPrecio.precio);
   const tieneDescuento = precio < precioOriginal;
+  const porcentajeDescuento = Math.floor((precioOriginal - precio) * 1000 / precioOriginal) / 10;
   const stock = variante
     ? Number(variante.stock_actual)
     : tieneTallas
@@ -113,11 +114,11 @@ export const ProductoDetalles = () => {
               </del>
             )}
             <strong>{formatoPrecio.format((precio))}</strong>
-            {tieneDescuento && (
-              <span className='detalle-precio-etiqueta'>
-                Precio con Descuento
-              </span>
-            )}
+              {porcentajeDescuento < 0.1
+                ? 'Descuento < 0,1 %'
+                : `−${porcentajeDescuento.toLocaleString('es-CL', {
+                    maximumFractionDigits: 1,
+                  })} %`}
           </p>
 
           {tieneTallas && (

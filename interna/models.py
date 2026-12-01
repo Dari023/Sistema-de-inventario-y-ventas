@@ -2,10 +2,11 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.conf import settings
 from django.core.validators import MinValueValidator, MaxValueValidator, FileExtensionValidator
+from django.core.exceptions import ValidationError
 from api.models import Cliente
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, ROUND_HALF_UP, ROUND_DOWN
 import uuid
-# Create your models here.
+# Create your models here.  
 
 class CategoriaProducto(models.Model):
     nombre = models.CharField(max_length=100, unique=True)
@@ -100,11 +101,53 @@ class Producto(models.Model):
     stock_critico = models.IntegerField()
     modalidad_de_venta = models.CharField(max_length=20)
     descuento_porcentaje = models.IntegerField(default=0, validators=[MinValueValidator(0), MaxValueValidator(99)])
+    tipo_descuento = models.CharField(max_length=10, choices=[('porcentaje', 'Porcentaje (%)'), ('monto', 'Monto por unidad ($)')], default='porcentaje')
+    descuento_monto = models.DecimalField(max_digits=10, decimal_places=0, default=0, validators=[MinValueValidator(0)])
     tiempo_fabricacion_minutos = models.PositiveIntegerField(null=True, blank=True, verbose_name='Tiempo de Trabajo por Unidad (Minutos)')
 
     def aplicar_descuento(self, precio):
-        monto = precio * (100 - self.descuento_porcentaje) / Decimal("100")
-        return monto.quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+        precio = Decimal(str(precio))
+
+        if self.tipo_descuento == 'monto':
+            resultado = precio - self.descuento_monto
+        else:
+            resultado = precio * (100 - self.descuento_porcentaje) / Decimal('100')
+
+        return resultado.quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+
+    def porcentaje_descuento_para(self, precio):
+        precio = Decimal(str(precio))
+
+        if precio <= 0:
+            return Decimal('0')
+
+        ahorro = precio - self.aplicar_descuento(precio)
+        porcentaje = ahorro * 100 / precio
+
+        return porcentaje.quantize(Decimal('0.1'), rounding=ROUND_DOWN)
+
+    @property
+    def porcentaje_descuento(self):
+        return self.porcentaje_descuento_para(self.precio)
+
+    def validar_precio_descuento(self, precio):
+        if precio is None:
+            return
+
+        campo = ('descuento_monto'
+            if self.tipo_descuento == 'monto'
+            else 'descuento_porcentaje'
+        )
+
+        if self.tipo_descuento == 'monto' and self.descuento_monto >= precio:
+            raise ValidationError({campo: 'El Descuento Debe ser Menor que el Precio de Cada Unidad o Talla'})
+
+        if self.aplicar_descuento(precio) < 1:
+            raise ValidationError({campo: 'El Precio Final Debe ser de al Menos $1 Después del Redondeo'})
+
+    def clean(self):
+        super().clean()
+        self.validar_precio_descuento(self.precio)
 
     @property
     def precio_final(self):
@@ -118,8 +161,7 @@ class Producto(models.Model):
         return self.stock_actual
 
     class Meta:
-        permissions = [('fabricar_producto', 'Puede registrar fabricación'), 
-                    ('registrar_baja_producto', 'Puede Registrar Bajas de Productos Terminados')]
+        permissions = [('fabricar_producto', 'Puede registrar fabricación'),  ('registrar_baja_producto', 'Puede Registrar Bajas de Productos Terminados')]
 
     def __str__(self):
         return self.nombre
@@ -140,6 +182,19 @@ class ProductoVariante(models.Model):
     @property
     def precio_final(self):
         return self.producto.aplicar_descuento(self.precio)
+
+    @property
+    def porcentaje_descuento(self):
+        return self.producto.porcentaje_descuento_para(self.precio)
+
+    def clean(self):
+        super().clean()
+
+        if self.producto_id:
+            try:
+                self.producto.validar_precio_descuento(self.precio)
+            except ValidationError as error:
+                raise ValidationError({'precio': error.messages})
 
     def __str__(self):
         return f"{self.producto.nombre} · Talla {self.talla}"
@@ -261,6 +316,7 @@ class DetallePedido(models.Model):
     variante = models.ForeignKey('ProductoVariante', on_delete=models.PROTECT, null=True, blank=True)
     cantidad = models.PositiveIntegerField(default=1)
     precio_unitario = models.DecimalField(max_digits=10, decimal_places=0, null=True, blank=True)
+    precio_original_unitario = models.DecimalField(max_digits=10, decimal_places=0, null=True, blank=True, editable=False)
 
     @property
     def precio_vigente(self):

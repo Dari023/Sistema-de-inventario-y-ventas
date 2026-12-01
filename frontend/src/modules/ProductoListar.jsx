@@ -35,7 +35,8 @@ function filtrarProductos(productos, filtros) {
     return normalizar(producto.nombre).includes(normalizar(filtros.nombre))
       && (!filtros.categoria || String(producto.categoria) === filtros.categoria)
       && precio >= minimo && precio <= maximo
-      && (!filtros.descuento || Number(producto.descuento_porcentaje) > 0);
+      && (!filtros.descuento || precioCatalogo(producto) < precioCatalogo(producto, false)
+);
   }).sort((a, b) => {
     const nombre = a.nombre.localeCompare(b.nombre, "es", {
       sensitivity: "base"
@@ -238,6 +239,10 @@ export const ProductoListar = () => {
           {resultados.map((prod) => {
             const disponible = tieneStock(prod);
             const tieneTallas = prod.variantes?.length > 0;
+            const precioOriginal = precioCatalogo(prod, false);
+            const precioFinal = precioCatalogo(prod);
+            const conDescuento = precioFinal < precioOriginal;
+            const porcentaje = Math.floor((precioOriginal - precioFinal) * 1000 / precioOriginal) / 10;
 
             return (
               <div className="col" key={prod.id}>
@@ -265,7 +270,7 @@ export const ProductoListar = () => {
                       {tieneTallas && (
                         <small className="text-secondary me-2">Desde</small>
                       )}
-                      {prod.descuento_porcentaje > 0 && (
+                      {conDescuento && (
                         <del className="text-secondary small me-2">
                           {formatoPrecio.format(precioCatalogo(prod, false))}
                         </del>
@@ -273,8 +278,14 @@ export const ProductoListar = () => {
                       <strong>
                         {formatoPrecio.format(precioCatalogo(prod))}
                       </strong>
-                      {prod.descuento_porcentaje > 0 && (
-                        <small className="ms-2">−{prod.descuento_porcentaje} %</small>
+                      {conDescuento && (
+                        <small className="ms-2">
+                          {porcentaje < 0.1
+                            ? 'Descuento < 0,1 %'
+                            : `−${porcentaje.toLocaleString('es-CL', {
+                                maximumFractionDigits: 1,
+                              })} %`}
+                        </small>
                       )}
                     </p>
 
