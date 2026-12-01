@@ -228,6 +228,7 @@ class WebpayIniciarView(APIView):
                     return Response({"error": f"No hay Stock Suficiente de {producto.nombre}{talla}."}, status=status.HTTP_409_CONFLICT)
 
                 detalle.precio_unitario = detalle.precio_vigente
+                detalle.precio_original_unitario = (variante.precio if variante else producto.precio)
 
             subtotal = sum((detalle.subtotal for detalle in detalles), Decimal('0'))
             total = subtotal + pedido.costo_envio
@@ -238,7 +239,7 @@ class WebpayIniciarView(APIView):
             if request.data.get('total_esperado') != int(total):
                 return Response({'error': 'El Total Cambió, Vuelve al Carrito y Revisa los Precios Antes de Pagar'}, status=status.HTTP_409_CONFLICT)
 
-            DetallePedido.objects.bulk_update(detalles, ['precio_unitario'])
+            DetallePedido.objects.bulk_update(detalles, ['precio_unitario', 'precio_original_unitario'])
 
         return_url = getattr(settings, 'WEBPAY_RETURN_URL', 'http://localhost:8000/api/webpay/retorno/')
         try:

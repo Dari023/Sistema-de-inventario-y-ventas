@@ -42,7 +42,7 @@
 
                 <div class="formulario-grid">
                     {% for campo in form.visible_fields %}
-                        {% if campo.name != 'precio' and campo.name != 'descuento_porcentaje' and campo.name != 'tiempo_fabricacion_minutos' %}
+                        {% if campo.name != 'precio' and campo.name != 'descuento_porcentaje' and campo.name != 'tipo_descuento' and campo.name != 'descuento_monto' and campo.name != 'tiempo_fabricacion_minutos' %}
                             <div class="formulario-campo{% if campo.name == 'descripcion' or campo.name == 'imagen' %} formulario-campo-completo{% endif %}">
                                 {% if campo.field.widget.input_type == 'checkbox' %}
                                     <label class="formulario-checkbox" for="{{ campo.id_for_label }}">
@@ -149,23 +149,40 @@
 
                 <div class="producto-precios-grid">
                     <div>
-                        {% for campo in form.visible_fields %}
-                            {% if campo.name == 'precio' or campo.name == 'descuento_porcentaje' %}
-                                <div class="formulario-campo"{% if campo.name == 'precio' %} id="bloque-precio-base"{% if tiene_tallas %} hidden{% endif %}{% endif %}>
-                                    <label for="{{ campo.id_for_label }}">
-                                        {% if campo.name == 'precio' %}Precio base (CLP){% else %}{{ campo.label }}{% endif %}
-                                        {% if campo.field.required %}
-                                            <span class="formulario-obligatorio">*</span>
-                                        {% endif %}
-                                    </label>
-                                    {{ campo }}
-                                    {% if campo.help_text %}
-                                        <p class="formulario-ayuda">{{ campo.help_text }}</p>
+                    {% for campo in form.visible_fields %}
+                        {% if campo.name == 'precio' or campo.name == 'tipo_descuento' or campo.name == 'descuento_porcentaje' or campo.name == 'descuento_monto' %}
+                            <div class="formulario-campo"
+                                {% if campo.name == 'precio' %}
+                                    id="bloque-precio-base"
+                                    {% if tiene_tallas %}hidden{% endif %}
+                                {% elif campo.name == 'descuento_porcentaje' or campo.name == 'descuento_monto' %}
+                                    data-campo-descuento="{{ campo.name }}"
+                                {% endif %}
+                            >
+                                <label for="{{ campo.id_for_label }}">
+                                    {% if campo.name == 'precio' %}
+                                        Precio base (CLP)
+                                    {% else %}
+                                        {{ campo.label }}
                                     {% endif %}
-                                    {{ campo.errors }}
-                                </div>
-                            {% endif %}
-                        {% endfor %}
+
+                                    {% if campo.field.required %}
+                                        <span class="formulario-obligatorio">*</span>
+                                    {% endif %}
+                                </label>
+
+                                {{ campo }}
+
+                                {% if campo.help_text %}
+                                    <p class="formulario-ayuda">
+                                        {{ campo.help_text }}
+                                    </p>
+                                {% endif %}
+
+                                {{ campo.errors }}
+                            </div>
+                        {% endif %}
+                    {% endfor %}
 
                         <div id="bloque-precios-tallas">
                             <h3>Precios por Talla</h3>

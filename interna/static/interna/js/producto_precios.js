@@ -205,3 +205,26 @@ document.addEventListener('DOMContentLoaded', function () {
     sincronizarTallas();
     programarCalculo();
 });
+
+document.addEventListener('DOMContentLoaded', function () {
+    const tipo = document.getElementById('id_tipo_descuento');
+    if (!tipo?.form) return;
+
+    function actualizarDescuento() {
+        tipo.form.querySelectorAll('[data-campo-descuento]').forEach(function (bloque) {
+            const campo = bloque.querySelector('input');
+
+            const mostrar = bloque.dataset.campoDescuento === (
+                tipo.value === 'monto'
+                    ? 'descuento_monto'
+                    : 'descuento_porcentaje'
+            );
+
+            bloque.hidden = !mostrar;
+            campo.disabled = !mostrar;
+        });
+    }
+
+    tipo.addEventListener('change', actualizarDescuento);
+    actualizarDescuento();
+});
