@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.forms import BaseInlineFormSet, BaseFormSet, inlineformset_factory, formset_factory
 from api.models import Cliente
+from usuarios.validadores import normalizar_rut, rut_en_uso
 from .models import (Producto, 
     MateriaPrima, 
     ProductoMateriaPrima, 
@@ -371,6 +372,9 @@ class PedidoPersonalizadoForm(forms.ModelForm):
         datos['direccion_invitado'] = direccion
         return datos
 
+    def clean_rut_invitado(self):
+        return normalizar_rut(self.cleaned_data.get('rut_invitado'))
+
 class ClientePedidoChoiceField(forms.ModelChoiceField):
     def label_from_instance(self, cliente):
         return (
@@ -516,27 +520,13 @@ class ProveedorForm(forms.ModelForm):
         labels = {'contacto': 'Persona de contacto', 'telefono': 'Teléfono', 'email': 'Correo'}
 
     def clean_rut(self):
-        rut = (self.cleaned_data['rut'].replace('.', '').replace(' ', '').upper())
-        partes = rut.split('-')
+        rut = normalizar_rut(self.cleaned_data.get('rut'))
+        proveedores = Proveedor.objects.exclude(pk=self.instance.pk)
 
-        if (
-            len(partes) != 2
-            or not partes[0].isdigit()
-            or not 7 <= len(partes[0]) <= 8
-            or len(partes[1]) != 1
-        ):
-            raise forms.ValidationError('Ingresa un RUT Válido con Guion')
+        if rut_en_uso(proveedores, rut):
+            raise forms.ValidationError('Ya Existe un Proveedor con Este RUT')
 
-        cuerpo, dv = partes
-        suma = sum(int(digito) * (2 + indice % 6)
-            for indice, digito in enumerate(reversed(cuerpo))
-        )
-        esperado = '0123456789K'[(-suma) % 11]
-
-        if dv != esperado:
-            raise forms.ValidationError('El Dígito Verificador del RUT no es Válido')
-
-        return f'{cuerpo}-{dv}'
+        return rut
 
 class OrdenCompraForm(forms.ModelForm):
     proveedor = forms.ModelChoiceField(queryset=Proveedor.objects.filter(activo=True))
