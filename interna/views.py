@@ -149,7 +149,6 @@ def obtener_contexto_dashboard(request):
         (producto['unidades'] for producto in productos_mas_vendidos),
         default=0
     )
-    # Mismo criterio que el listado de pedidos.
     pedidos_periodo = Pedido.objects.filter(
         Q(tipo_pedido='normal', estado='pagado')
         | Q(tipo_pedido='personalizado')
@@ -207,15 +206,20 @@ def obtener_contexto_dashboard(request):
         'resumen_pedidos': resumen_pedidos,
         'total_pedidos_periodo': total_pedidos_periodo,
     }
+
 @login_required
 def home(request):
+    es_admin = (request.user.is_superuser or request.user.groups.filter(name='Administradores').exists())
+
+    if not es_admin:
+        return alertas_stock(request)
+
     contexto = obtener_contexto_dashboard(request)
 
     if isinstance(contexto, HttpResponse):
         return contexto
 
-    return render(request, "interna/dashboard.html", contexto)
-
+    return render(request, 'interna/dashboard.html', contexto)
 
 @login_required
 @require_GET
@@ -297,7 +301,6 @@ def dashboard_pdf(request):
     )
     respuesta["Cache-Control"] = "private, no-store"
     return respuesta
-
 
 @login_required
 def inventario(request):
@@ -1908,7 +1911,8 @@ def alertas_stock(request):
         "materias_criticas": materias_criticas,
         "productos_criticos": productos_criticos,
         'variantes_criticas': variantes_criticas,
-        'total_alertas': (len(materias_criticas) + len(productos_criticos) + len(variantes_criticas))
+        'total_alertas': (len(materias_criticas) + len(productos_criticos) + len(variantes_criticas)),
+        'es_admin': (request.user.is_superuser or request.user.groups.filter(name='Administradores').exists())
     })
 
 def generar_comprobante_pdf(pedido):

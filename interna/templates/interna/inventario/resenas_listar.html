@@ -41,7 +41,9 @@
                     <th>Calificación</th>
                     <th>Comentario</th>
                     <th>Estado</th>
-                    <th>Acciones</th>
+                    {% if perms.interna.change_resena %}
+                        <th>Acciones</th>
+                    {% endif %}                    
                 </tr>
             </thead>
 
@@ -72,30 +74,23 @@
                             </td>
                         {% endif %}
 
-                        <td>
-                            {% if perms.interna.change_resena %}
+                        {% if perms.interna.change_resena %}
+                            <td>
                                 <form method='post' action="{% url 'resena_estado_cambiar' resena.pk %}">
                                     {% csrf_token %}
-                                    {% if resena.activo %}
                                         <button type='submit'
                                                 name='accion'
-                                                value='deshabilitar'
+                                                value='{% if resena.activo %}deshabilitar{% else %}reactivar{% endif %}'
                                                 class='formulario-boton formulario-boton-secundario'>
-                                            Deshabilitar
+                                            {% if resena.activo %}
+                                                Deshabilitar
+                                            {% else %}
+                                                Reactivar
+                                            {% endif %}
                                         </button>
-                                    {% else %}
-                                        <button type='submit'
-                                                name='accion'
-                                                value='reactivar'
-                                                class='formulario-boton formulario-boton-secundario'>
-                                            Reactivar
-                                        </button>
-                                    {% endif %}
                                 </form>
-                            {% else %}
-                                —
-                            {% endif %}
-                        </td>
+                            </td>
+                        {% endif %}
                     </tr>
                 {% endfor %}
             </tbody>

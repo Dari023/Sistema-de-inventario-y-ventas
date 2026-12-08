@@ -1,23 +1,22 @@
 :root {
   color-scheme: light;
-
   --tienda-fondo: #fffaf2;
   --tienda-superficie: #fffefb;
   --tienda-texto: #35332f;
   --tienda-texto-suave: #756b5e;
-
   --tienda-naranjo: #ff982f;
   --tienda-naranjo-hover: #ffad52;
   --tienda-naranjo-oscuro: #9b430b;
   --tienda-naranjo-suave: #fff0d6;
-
   --tienda-arena: #ffe1a6;
   --tienda-borde: #eddfca;
-
   --estado-verde-fondo: #e2efdc;
   --estado-verde-texto: #2d632c;
   --estado-rojo-fondo: #fbe1df;
   --estado-rojo-texto: #a12f2a;
+  --tienda-fuente-texto: "Source Sans 3", system-ui, sans-serif;
+  --tienda-fuente-titulos: "Source Sans 3", system-ui, sans-serif;
+  --bs-body-font-family: var(--tienda-fuente-texto);
 }
 
 body {
@@ -26,7 +25,7 @@ body {
   min-width: 20rem;
   background-color: var(--tienda-fondo);
   color: var(--tienda-texto);
-  font-family: system-ui, sans-serif;
+  font-family: var(--tienda-fuente-texto);
 }
 
 #root {
@@ -668,4 +667,17 @@ body {
 .cuenta-menu i {
   font-size: 20px;
   vertical-align: middle;
+}
+
+h1, h2 {
+  font-family: var(--tienda-fuente-titulos);
+}
+
+.inicio-titulo {
+  max-width: 42rem;
+  margin: 0 auto 1rem;
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
 }
