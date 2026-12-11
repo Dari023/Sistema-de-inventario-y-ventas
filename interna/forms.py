@@ -19,7 +19,8 @@ from .models import (Producto,
     Pedido,
     Proveedor,
     OrdenCompra,
-    DetalleOrdenCompra)
+    DetalleOrdenCompra,
+    TarifaEnvio)
 
 class ProductoForm(forms.ModelForm):
     tiempo_fabricacion_minutos = forms.IntegerField(
@@ -613,3 +614,24 @@ class RespuestaConsultaForm(forms.Form):
         })
     )
     clave_envio = forms.UUIDField(initial=uuid.uuid4, widget=forms.HiddenInput())
+
+class TarifaEnvioForm(forms.ModelForm):
+    class Meta:
+        model = TarifaEnvio
+        fields = ['costo', 'activo']
+
+        labels = {
+            'costo': 'Costo de Envío (CLP)',
+            'activo': 'Envío Disponible Para Esta Región'
+        }
+
+        help_texts = {
+            'costo': 'Ingresa pesos enteros, sin puntos, puedes usar 0 para envío gratuito',
+            'activo': 'Al desmarcar esta opción, no se aceptan nuevos envíos a esta región'
+        }
+
+        widgets = {
+            'costo': forms.NumberInput(
+                attrs={'min': '0', 'step': '1'}
+            ),
+        }

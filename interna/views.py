@@ -13,7 +13,7 @@ from django.contrib import messages
 from django.template.defaultfilters import floatformat
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import JsonResponse, HttpResponseBadRequest, HttpResponseForbidden, HttpResponse
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, ROUND_HALF_UP, ROUND_CEILING
 from django.views.decorators.http import require_POST, require_http_methods, require_GET
 from django.contrib.auth.decorators import login_required, permission_required
 from django.views.decorators.cache import never_cache
@@ -45,7 +45,8 @@ from .models import (Producto,
     FabricacionPedidoPersonalizado,
     Pedido,
     DetallePedido,
-    RespuestaConsulta)
+    RespuestaConsulta,
+    TarifaEnvio)
 from .forms import (
     ProductoForm, 
     MateriaPrimaForm, 
@@ -67,7 +68,8 @@ from .forms import (
     PedidoPersonalizadoDatosForm,
     CancelacionPedidoPersonalizadoForm,
     PedidoPersonalizadoCrearForm,
-    RespuestaConsultaForm)
+    RespuestaConsultaForm,
+    TarifaEnvioForm)
 
 def obtener_contexto_dashboard(request):
     materias_criticas = list(MateriaPrima.objects.filter(estado=True, cantidad_actual__lte=F("cantidad_critica")).order_by("nombre"))
@@ -315,6 +317,56 @@ def producto_listar(request):
 def _categoria_admite_tallas(categoria):
     return categoria.nombre.strip().casefold() == 'chaleco'
 
+def _validar_minimo_materiales(form, materiales, filas_tallas, tiene_tallas):
+    recetas = [
+        fila.cleaned_data
+        for fila in materiales.forms
+        if fila.cleaned_data
+        and not fila.cleaned_data.get('DELETE')
+        and fila.cleaned_data.get('materia_prima')
+    ]
+
+    if tiene_tallas:
+        precios = [
+            (talla, fila, fila.cleaned_data['precio'])
+            for talla, _, fila in filas_tallas
+            if fila.cleaned_data['ofrecer']
+        ]
+    else:
+        precios = [('', form, form.cleaned_data['precio'])]
+
+    valido = True
+
+    for talla, formulario_precio, precio in precios:
+        campo_cantidad = (f'cantidad_{talla.lower()}' if talla else 'cantidad_requerida')
+
+        costo = sum(
+            ((receta.get(campo_cantidad) or Decimal('0')) * receta['materia_prima'].costo_unitario
+                for receta in recetas
+            ),
+            Decimal('0')
+        )
+
+        minimo = costo.quantize(Decimal('1'), rounding=ROUND_CEILING,)
+        importe = format(minimo, ',.0f').replace(',', '.')
+        referencia = f' de la talla {talla}' if talla else ''
+
+        if precio < costo:
+            formulario_precio.add_error('precio', f'El Precio{referencia} Debe Cubrir los Materiales, El Mínimo por Unidad es $' + importe + '.')
+            valido = False
+
+        elif form.instance.aplicar_descuento(precio) < costo:
+            campo_descuento = (
+                'descuento_monto'
+                if form.instance.tipo_descuento == 'monto'
+                else 'descuento_porcentaje'
+            )
+
+            form.add_error(campo_descuento, f'Con este escuento, el precio final{referencia} no cubre los materiales, el mínimo por unidad es $'+ importe + '.',)
+            valido = False
+
+    return valido
+
 def _formulario_producto(request, producto):
     editando = producto.pk is not None
     es_post = request.method == "POST"
@@ -409,6 +461,9 @@ def _formulario_producto(request, producto):
                 )
                 form.add_error('categoria', mensaje)
                 producto_valido = False
+
+        if producto_valido and materiales_validos and tallas_validas:
+            producto_valido = _validar_minimo_materiales(form, materiales, filas_tallas, tiene_tallas)
 
         if producto_valido and materiales_validos and tallas_validas:
             with transaction.atomic():
@@ -1951,3 +2006,26 @@ def pedido_comprobante_pdf(request, pk):
     response = HttpResponse(buffer.getvalue(), content_type='application/pdf')
     response['Content-Disposition'] = f'inline; filename="comprobante_{pedido.pk}.pdf"'
     return response
+
+@login_required
+@permission_required('interna.view_tarifaenvio', raise_exception=True)
+@require_GET
+def tarifas_envio_listar(request):
+    tarifas = TarifaEnvio.objects.order_by('nombre_region')
+
+    return render(request, 'interna/envios/tarifas_listar.html', {'tarifas': tarifas})
+
+@login_required
+@permission_required(('interna.view_tarifaenvio', 'interna.change_tarifaenvio'), raise_exception=True)
+@require_http_methods(['GET', 'POST'])
+def tarifa_envio_editar(request, pk):
+    tarifa = get_object_or_404(TarifaEnvio, pk=pk)
+    datos = request.POST if request.method == 'POST' else None
+    form = TarifaEnvioForm(datos, instance=tarifa)
+
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'Tarifa de Envío Actualizada')
+        return redirect('tarifas_envio_listar')
+
+    return render(request, 'interna/envios/tarifa_formulario.html', {'form': form, 'tarifa': tarifa})

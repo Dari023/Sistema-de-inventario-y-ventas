@@ -88,6 +88,15 @@
                         Usuarios
                     </a>
                 {% endif %}
+
+                {% if perms.interna.view_tarifaenvio %}
+                    <a href="{% url 'tarifas_envio_listar' %}"
+                    class="{% if ruta == 'tarifas_envio_listar' or ruta == 'tarifa_envio_editar' %}activo{% endif %}">
+                        <i class="bi bi-truck"></i>
+                        Tarifas de Envío
+                    </a>
+                {% endif %}
+
             </nav>
             {% endwith %}
             <div class="panel-cuenta">

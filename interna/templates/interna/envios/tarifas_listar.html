@@ -1,0 +1,68 @@
+{% extends 'interna/base.html' %}
+{% load static l10n %}
+
+{% block extra_css %}
+<link rel='stylesheet' href="{% static 'interna/css/formularios.css' %}">
+{% endblock %}
+
+{% block content %}
+<main class='inventario'>
+    <header class='inventario-cabecera'>
+        <div>
+            <h1>TARIFAS DE ENVÍO</h1>
+            <p>Configura el costo de envío por región, en pesos chilenos</p>
+        </div>
+    </header>
+
+    <section class='inventario-panel'>
+        <p>Las compras ya realizadas conservan su costo de envío original</p>
+
+        <table id='tabla-tarifas' class='js-datatable'
+               {% if perms.interna.change_tarifaenvio %}data-columna-acciones='3'{% endif %}>
+            <thead>
+                <tr>
+                    <th>Región</th>
+                    <th>Costo de Envío</th>
+                    <th>Disponibilidad</th>
+                    {% if perms.interna.change_tarifaenvio %}
+                        <th>Acciones</th>
+                    {% endif %}
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for tarifa in tarifas %}
+                    <tr>
+                        <td>{{ tarifa.nombre_region }}</td>
+
+                        <td data-order='{{ tarifa.costo|unlocalize }}'>
+                            ${{ tarifa.costo|floatformat:'0g' }}
+                        </td>
+
+                        <td>
+                            {% if tarifa.activo %}
+                                <span class='estado estado-activo'>
+                                    Disponible
+                                </span>
+                            {% else %}
+                                <span class='estado estado-deshabilitado'>
+                                    No Disponible
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        {% if perms.interna.change_tarifaenvio %}
+                            <td>
+                                <a href='{% url 'tarifa_envio_editar' tarifa.pk %}'
+                                   class='formulario-boton formulario-boton-secundario'>
+                                    Editar
+                                </a>
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</main>
+{% endblock %}
