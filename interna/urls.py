@@ -61,6 +61,7 @@ urlpatterns = [
     path('exportar/pedidos/', exportaciones.pedido_exportar, name='exportar_pedidos'),
     path('pedidos/<int:pk>/comprobante-pdf/', views.pedido_comprobante_pdf, name='pedido_pdf'),
     path('producto/<int:pk>/baja/', bajas_productos.producto_baja, name='producto_baja'),
-    path("dashboard/pdf/", views.dashboard_pdf, name="dashboard_pdf",
-),
+    path("dashboard/pdf/", views.dashboard_pdf, name="dashboard_pdf"),
+    path('tarifas-envio/', views.tarifas_envio_listar, name='tarifas_envio_listar'),
+    path('tarifas-envio/<int:pk>/editar/', views.tarifa_envio_editar, name='tarifa_envio_editar')
 ]

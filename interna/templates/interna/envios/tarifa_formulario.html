@@ -1,0 +1,63 @@
+{% extends 'interna/base.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link rel='stylesheet' href="{% static 'interna/css/formularios.css' %}">
+{% endblock %}
+
+{% block content %}
+<main class='inventario formulario-contenedor'>
+    <header class='inventario-cabecera'>
+        <div>
+            <h1>EDITAR TARIFA DE ENVÍO</h1>
+            <p>{{ tarifa.nombre_region }}</p>
+        </div>
+    </header>
+
+    <section class='inventario-panel'>
+        <form method='post' class='formulario'>
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+
+            <div class='formulario-grid'>
+                {% for campo in form %}
+                    <div class='formulario-campo formulario-campo-completo'>
+                        {% if campo.field.widget.input_type == 'checkbox' %}
+                            <label class='formulario-checkbox' for='{{ campo.id_for_label }}'>
+                                {{ campo }}
+                                <span>{{ campo.label }}</span>
+                            </label>
+                        {% else %}
+                            <label for='{{ campo.id_for_label }}'>
+                                {{ campo.label }}
+                            </label>
+
+                            {{ campo }}
+                        {% endif %}
+
+                        {% if campo.help_text %}
+                            <p class='formulario-ayuda'>
+                                {{ campo.help_text }}
+                            </p>
+                        {% endif %}
+
+                        {% for error in campo.errors %}
+                            <p class='text-danger'>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class='formulario-acciones'>
+                <button type='submit' class='formulario-boton formulario-boton-principal'>
+                    Guardar Cambios
+                </button>
+
+                <a href="{% url 'tarifas_envio_listar' %}" class='formulario-boton formulario-boton-secundario'>
+                    Cancelar
+                </a>
+            </div>
+        </form>
+    </section>
+</main>
+{% endblock %}

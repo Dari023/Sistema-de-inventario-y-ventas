@@ -60,13 +60,11 @@
                     Movimientos
                 </a>
 
-                {% if perms.interna.view_resena %}
-                    <a href="{% url 'resenas_listar' %}"
-                        class="{% if ruta == 'resenas_listar' %}activo{% endif %}">
-                        <i class="bi bi-star"></i>
-                        Reseñas
-                    </a>
-                {% endif %}
+                <a href="{% url 'resenas_listar' %}"
+                    class="{% if ruta == 'resenas_listar' %}activo{% endif %}">
+                    <i class="bi bi-star"></i>
+                    Reseñas
+                </a>
 
                 {% if perms.interna.view_preguntafrecuente %}
                     <a href="{% url 'preguntas_frecuentes_listar' %}"
@@ -83,12 +81,22 @@
                         Consultas
                     </a>
                 {% endif %}
+                {% if perms.usuarios.view_usuario %}
+                    <a href="{% url 'usuario-list' %}"
+                        class="{% if ruta == 'usuario-list' or ruta == 'usuario-create' or ruta == 'usuario-update' or ruta == 'usuario-delete' %}activo{% endif %}">
+                        <i class="bi bi-people"></i>
+                        Usuarios
+                    </a>
+                {% endif %}
 
-                <a href="{% url 'usuario-list' %}"
-                    class="{% if ruta == 'usuario-list' or ruta == 'usuario-create' or ruta == 'usuario-update' or ruta == 'usuario-delete' %}activo{% endif %}">
-                    <i class="bi bi-people"></i>
-                    Usuarios
-                </a>
+                {% if perms.interna.view_tarifaenvio %}
+                    <a href="{% url 'tarifas_envio_listar' %}"
+                    class="{% if ruta == 'tarifas_envio_listar' or ruta == 'tarifa_envio_editar' %}activo{% endif %}">
+                        <i class="bi bi-truck"></i>
+                        Tarifas de Envío
+                    </a>
+                {% endif %}
+
             </nav>
             {% endwith %}
             <div class="panel-cuenta">

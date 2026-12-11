@@ -9,6 +9,7 @@ from django.db import transaction
 from decimal import Decimal
 from .models import Cliente
 from uuid import uuid4
+from usuarios.validadores import normalizar_rut, rut_en_uso
 from interna.models import Consulta, DetallePedidoPersonalizado
 import re
 from .envios import resolver_envio
@@ -31,45 +32,10 @@ def validar_telefono_chileno(value):
     return f"+56{telefono}"
 
 def validar_rut_chileno(value):
-    rut = (value.strip()
-        .upper()
-        .replace('.', '')
-        .replace(' ', '')
-    )
-    formato = re.fullmatch(r'([0-9]{1,8})-?([0-9K])', rut)
-
-    if not formato:
-        raise serializers.ValidationError('Ingresa un RUT Válido, Por Ejemplo: 12345678-5')
-
-    cuerpo, verificador = formato.groups()
-    cuerpo = str(int(cuerpo))
-
-    if cuerpo == '0':
-        raise serializers.ValidationError('El RUT no Puede ser Cero')
-
-    suma = 0
-    multiplicador = 2
-
-    for numero in reversed(cuerpo):
-        suma += int(numero) * multiplicador
-        multiplicador += 1
-
-        if multiplicador > 7:
-            multiplicador = 2
-
-    resultado = 11 - (suma % 11)
-
-    if resultado == 11:
-        esperado = '0'
-    elif resultado == 10:
-        esperado = 'K'
-    else:
-        esperado = str(resultado)
-
-    if verificador != esperado:
-        raise serializers.ValidationError('Ingresa un RUT Válido')
-
-    return f'{cuerpo}-{verificador}'
+    try:
+        return normalizar_rut(value)
+    except DjangoValidationError as error:
+        raise serializers.ValidationError(error.messages)
 
 class ProductoVarianteSerializer(serializers.ModelSerializer):
     precio_final = serializers.ReadOnlyField()
@@ -223,7 +189,7 @@ class RegistroClienteSerializer(serializers.ModelSerializer):
     def validate_rut(self, value):
         rut = validar_rut_chileno(value)
 
-        if Cliente.objects.filter(rut=rut).exists():
+        if rut_en_uso(Cliente.objects.all(), rut):
             raise serializers.ValidationError('Ya Existe un Cliente con Este RUT')
 
         return rut
@@ -446,10 +412,7 @@ class ConsultaCrearSerializer(serializers.ModelSerializer):
 
         def validate(self, datos):
             if not datos.get('es_personalizado', False):
-                datos['rut'] = ''
-                datos['telefono'] = ''
-                datos['tipo_entrega'] = ''
-                datos['direccion_entrega'] = ''
+                datos.update(rut='', telefono='', tipo_entrega='', direccion_entrega='')
                 return datos
 
             tipo = datos.get('tipo_entrega', '')

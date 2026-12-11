@@ -13,8 +13,9 @@
 
 .faq-inicio-cabecera h2 {
     margin-bottom: 0.85rem;
-    font-size: 2.2rem;
-    font-weight: 600;
+    font-size: clamp(1.7rem, 3vw, 2.2rem);
+    font-weight: 500;
+    line-height: 1.3;
 }
 
 .faq-inicio-cabecera p {

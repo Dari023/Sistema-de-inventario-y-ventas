@@ -6,6 +6,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 from .acceso import es_personal
 from django.db.models import Q
+from .validadores import normalizar_rut, rut_en_uso
 
 class UsuarioForm(forms.ModelForm):
     username = forms.CharField(
@@ -21,7 +22,7 @@ class UsuarioForm(forms.ModelForm):
         required=False,
         widget=forms.PasswordInput(attrs={
             'class': 'form-control',
-            'autocomplete': 'new-password',
+            'autocomplete': 'new-password'
         }),
         help_text=(
             'Obligatoria al crear, al editar, deja vacío para conservar la actual, si asignas otra, deberá cambiarse al ingresar'
@@ -36,20 +37,17 @@ class UsuarioForm(forms.ModelForm):
         fields = ['nombre_completo', 'rut', 'telefono']
         widgets = {
             'nombre_completo': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Nombre y Apellido'}),
-            'rut': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '12345678-9'}),
-            'telefono': forms.TextInput(attrs={'class': 'form-control'}),
+            'rut': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '12345678-5'}),
+            'telefono': forms.TextInput(attrs={'class': 'form-control'})
         }
 
     def clean_rut(self):
-        rut = self.cleaned_data.get("rut")
-        if rut:
-            rut_limpio = rut.replace(".", "").replace("-", "")
-            if "-" not in rut:
-                self.add_error("rut", "El RUT debe llevar guion. Ejemplo: 12345678-9")
-            if len(rut_limpio) > 9:
-                self.add_error("rut", "El RUT es demasiado largo.")
-            if len(rut_limpio) < 9:
-                self.add_error("rut", "El RUT es demasiado corto.")
+        rut = normalizar_rut(self.cleaned_data.get('rut'))
+        usuarios = Usuario.objects.exclude(pk=self.instance.pk)
+
+        if rut_en_uso(usuarios, rut):
+            raise forms.ValidationError('Ya Existe un Colaborador con Este RUT')
+
         return rut
 
     def clean_telefono(self):
