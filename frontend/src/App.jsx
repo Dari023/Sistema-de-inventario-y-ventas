@@ -18,6 +18,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import Logo from "./assets/Logo.jpeg";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import { Contacto } from "./modules/Contacto";
+import { ErrorPagina } from "./modules/ErrorPagina";
 import { api } from "./api/Api";
 
 export const App = () => {
@@ -31,6 +32,15 @@ export const App = () => {
     const token = localStorage.getItem("access_token");
     setIsAuthenticated(!!token);
   }, [location]);
+
+  useEffect(() => {
+    const manejarErrorHttp = (e) => {
+      navigate(`/error/${e.detail}`, { replace: true });
+    };
+
+    window.addEventListener("error-http", manejarErrorHttp);
+    return () => window.removeEventListener("error-http", manejarErrorHttp);
+  }, [navigate]);
   useEffect(() => {
   let activo = true;
   let ultimaConsulta = 0;
@@ -176,7 +186,11 @@ export const App = () => {
           <Route path="/contacto" element={<Contacto />} />
           <Route path="/seguimiento/:id_compra" element={<Seguimiento />} />
           <Route path="/recuperar-password" element={<RecuperarPassword />} />
-          <Route path="/restablecer-password/:token" element={<RestablecerPassword />} /> 
+          <Route path="/restablecer-password/:token" element={<RestablecerPassword />} />
+          <Route path="/error/403" element={<ErrorPagina codigo={403} />} />
+          <Route path="/error/404" element={<ErrorPagina codigo={404} />} />
+          <Route path="/error/500" element={<ErrorPagina codigo={500} />} />
+          <Route path="*" element={<ErrorPagina codigo={404} />} />
         </Routes>
       </main>
 

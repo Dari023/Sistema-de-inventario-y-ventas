@@ -14,3 +14,17 @@ api.interceptors.request.use(
     },
     (error) => Promise.reject(error)
 );
+
+api.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        const status = error.response?.status;
+
+        if (status === 403 || status === 404 || status >= 500) {
+            const codigo = status >= 500 ? 500 : status;
+            window.dispatchEvent(new CustomEvent('error-http', { detail: codigo }));
+        }
+
+        return Promise.reject(error);
+    }
+);
