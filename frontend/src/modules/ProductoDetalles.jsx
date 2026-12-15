@@ -163,8 +163,6 @@ export const ProductoDetalles = () => {
                 : 'Agotado'}
             </span>
           </p>
-
-          <p><strong>Modalidad de Venta:</strong> {producto.modalidad_de_venta}</p>
           <div>
             <strong>Descripción:</strong>
             <p>{producto.descripcion}</p>

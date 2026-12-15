@@ -43,7 +43,7 @@
                 <div class="formulario-grid">
                     {% for campo in form.visible_fields %}
                         {% if campo.name != 'precio' and campo.name != 'descuento_porcentaje' and campo.name != 'tipo_descuento' and campo.name != 'descuento_monto' and campo.name != 'tiempo_fabricacion_minutos' %}
-                            <div class="formulario-campo{% if campo.name == 'descripcion' or campo.name == 'imagen' %} formulario-campo-completo{% endif %}">
+                            <div class="formulario-campo{% if campo.name == 'descripcion' or campo.name == 'imagen' %} formulario-campo-completo{% endif %}" {% if campo.name == 'stock_critico' %} id="bloque-stock-critico-general"{% if tiene_tallas %} hidden{% endif %}{% endif %}>
                                 {% if campo.field.widget.input_type == 'checkbox' %}
                                     <label class="formulario-checkbox" for="{{ campo.id_for_label }}">
                                         {{ campo }}
@@ -85,6 +85,7 @@
                                 <th scope="col">Talla</th>
                                 <th scope="col">Ofrecer</th>
                                 <th scope="col">Minutos</th>
+                                <th scope="col">Stock Crítico</th>
                                 <th scope="col">A pedido</th>
                             </tr>
                         </thead>
@@ -94,6 +95,12 @@
                                     <th scope="row">{{ etiqueta }}</th>
                                     <td>{{ fila.ofrecer }}{{ fila.ofrecer.errors }}</td>
                                     <td>{{ fila.tiempo_minutos }}{{ fila.tiempo_minutos.errors }}</td>
+                                    <td>
+                                        <label class="visually-hidden" for="{{ fila.stock_critico.id_for_label }}">
+                                            Stock Crítico Talla {{ etiqueta }}
+                                        </label>
+                                        {{ fila.stock_critico }}{{ fila.stock_critico.errors }}
+                                    </td>
                                     <td>{{ fila.a_pedido }}{{ fila.a_pedido.errors }}</td>
                                 </tr>
                             {% endfor %}
