@@ -76,7 +76,7 @@ def obtener_contexto_dashboard(request):
     productos_criticos = list(Producto.objects.filter(activo=True, variantes__isnull=True, stock_actual__lte=F("stock_critico")).order_by("nombre"))
     variantes_criticas = list(ProductoVariante.objects
         .select_related('producto')
-        .filter(producto__activo=True, stock_actual__lte=F('producto__stock_critico'))
+        .filter(producto__activo=True, stock_actual__lte=F('stock_critico'))
         .order_by('producto__nombre', 'talla')
     )
     desde = request.GET.get('desde', '')
@@ -390,6 +390,7 @@ def _formulario_producto(request, producto):
             initial={
                 'ofrecer': variante is not None,
                 'precio': variante.precio if variante else None,
+                'stock_critico': variante.stock_critico if variante else None,
                 'a_pedido': variante.a_pedido if variante else False,
                 'tiempo_minutos': variante.tiempo_minutos if variante else None
             }
@@ -409,6 +410,12 @@ def _formulario_producto(request, producto):
     campo_precio = form.fields['precio']
     campo_precio.required = not tiene_tallas
     campo_precio.disabled = tiene_tallas
+    campo_stock_critico = form.fields['stock_critico']
+    campo_stock_critico.required = not tiene_tallas
+    campo_stock_critico.disabled = tiene_tallas
+
+    if tiene_tallas and not editando:
+        form.initial['stock_critico'] = 0
 
     for fila_material in materiales.forms:
         campo_cantidad = fila_material.fields['cantidad_requerida']
@@ -462,6 +469,24 @@ def _formulario_producto(request, producto):
                 form.add_error('categoria', mensaje)
                 producto_valido = False
 
+        if tiene_tallas and materiales_validos and tallas_validas:
+            for talla, _, fila in filas_tallas:
+                if not fila.cleaned_data['ofrecer']:
+                    continue
+
+                campo = f'cantidad_{talla.lower()}'
+
+                tiene_receta = any(
+                    (material.cleaned_data.get(campo) or 0) > 0
+                    for material in materiales.forms
+                    if material.cleaned_data.get('materia_prima')
+                    and not material.cleaned_data.get('DELETE')
+                )
+
+                if not tiene_receta:
+                    fila.add_error('precio', f'Agrega al Menos un Material con Cantidad Para la Talla {talla}')
+                    materiales_validos = False
+
         if producto_valido and materiales_validos and tallas_validas:
             producto_valido = _validar_minimo_materiales(form, materiales, filas_tallas, tiene_tallas)
 
@@ -489,6 +514,7 @@ def _formulario_producto(request, producto):
                             talla=talla,
                             defaults={
                                 'precio': fila.cleaned_data['precio'],
+                                'stock_critico': fila.cleaned_data['stock_critico'],
                                 'a_pedido': fila.cleaned_data['a_pedido'],
                                 'tiempo_minutos': fila.cleaned_data['tiempo_minutos']
                             }
@@ -1958,7 +1984,7 @@ def alertas_stock(request):
     productos_criticos = list(Producto.objects.filter(activo=True, variantes__isnull=True, stock_actual__lte=F("stock_critico")).order_by("nombre"))
     variantes_criticas = list(ProductoVariante.objects
         .select_related('producto')
-        .filter(producto__activo=True, stock_actual__lte=F('producto__stock_critico'))
+        .filter(producto__activo=True, stock_actual__lte=F('stock_critico'))
         .order_by('producto__nombre', 'talla')
     )
 

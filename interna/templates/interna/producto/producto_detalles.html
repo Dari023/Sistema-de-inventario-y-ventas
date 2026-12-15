@@ -49,14 +49,12 @@
                         <dt>{% if variantes %}Stock total{% else %}Stock actual{% endif %}</dt>
                         <dd>{{ producto.stock_para_mostrar }}</dd>
                     </div>
-                    <div>
-                        <dt>Stock Crítico</dt>
-                        <dd>{{ producto.stock_critico }}</dd>
-                    </div>
-                    <div>
-                        <dt>Modalidad de Venta</dt>
-                        <dd>{{ producto.modalidad_de_venta }}</dd>
-                    </div>
+                        {% if not variantes %}
+                            <div>
+                                <dt>Stock Crítico</dt>
+                                <dd>{{ producto.stock_critico }}</dd>
+                            </div>
+                        {% endif %}
                     <div>
                         <dt>Descuento</dt>
                         <dd>
@@ -96,6 +94,7 @@
                             <tr>
                                 <th scope="col">Talla</th>
                                 <th scope="col">Stock</th>
+                                <th scope="col">Stock Crítico</th>
                                 <th scope="col">Precio Final</th>
                                 <th scope="col">Confección (Minutos)</th>
                                 <th scope="col">A pedido</th>
@@ -106,6 +105,7 @@
                                 <tr>
                                     <th scope="row">{{ variante.get_talla_display }}</th>
                                     <td>{{ variante.stock_actual }}</td>
+                                    <td>{{ variante.stock_critico }}</td>
                                     <td>${{ variante.precio_final|floatformat:"0g" }}</td>
                                     <td>{{ variante.tiempo_minutos|default_if_none:"—" }}</td>
                                     <td>{{ variante.a_pedido|yesno:"Sí,No" }}</td>

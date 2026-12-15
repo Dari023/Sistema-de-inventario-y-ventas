@@ -12,6 +12,25 @@ document.addEventListener("DOMContentLoaded", function () {
     const campos = categoria.form.querySelectorAll('[name^="talla-"]');
     const casillas = categoria.form.querySelectorAll('[name^="talla-"][name$="-ofrecer"]');
     const tallasMarcadas = new Set();
+    const stockGeneral = categoria.form.elements.namedItem("stock_critico");
+    const bloqueStockGeneral = document.getElementById("bloque-stock-critico-general");
+
+    function actualizarStockCritico() {
+        let tieneTallas = false;
+
+        casillas.forEach(function (casilla) {
+            const campo = casilla.closest("tr").querySelector('[name$="-stock_critico"]');
+            const ofrecer = !bloqueTallas.hidden && casilla.checked;
+
+            campo.disabled = !ofrecer;
+            campo.required = ofrecer;
+            tieneTallas = tieneTallas || ofrecer;
+        });
+
+        bloqueStockGeneral.hidden = tieneTallas;
+        stockGeneral.disabled = tieneTallas;
+        stockGeneral.required = !tieneTallas;
+    }
 
     function actualizarCategoria() {
         const mostrar = hayVariantesGuardadas ||
@@ -20,7 +39,10 @@ document.addEventListener("DOMContentLoaded", function () {
         bloqueTallas.hidden = !mostrar;
         bloquePrecios.hidden = !mostrar;
 
-        if (hayVariantesGuardadas) return;
+        if (hayVariantesGuardadas) {
+            actualizarStockCritico();
+            return;
+        }
 
         casillas.forEach(function (casilla) {
             if (!mostrar && casilla.checked) {
@@ -38,6 +60,9 @@ document.addEventListener("DOMContentLoaded", function () {
         casillas[0]?.dispatchEvent(new Event("change", { bubbles: true }));
     }
 
+    casillas.forEach(function (casilla) {
+    casilla.addEventListener("change", actualizarStockCritico);
+    });
     categoria.addEventListener("change", actualizarCategoria);
     actualizarCategoria();
 });

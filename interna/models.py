@@ -99,7 +99,6 @@ class Producto(models.Model):
     activo = models.BooleanField(default=True)
     stock_actual = models.IntegerField(default=0)
     stock_critico = models.IntegerField()
-    modalidad_de_venta = models.CharField(max_length=20)
     descuento_porcentaje = models.IntegerField(default=0, validators=[MinValueValidator(0), MaxValueValidator(99)])
     tipo_descuento = models.CharField(max_length=10, choices=[('porcentaje', 'Porcentaje (%)'), ('monto', 'Monto por unidad ($)')], default='porcentaje')
     descuento_monto = models.DecimalField(max_digits=10, decimal_places=0, default=0, validators=[MinValueValidator(0)])
@@ -173,6 +172,7 @@ class ProductoVariante(models.Model):
     talla = models.CharField(max_length=1, choices=TALLAS)
     precio = models.DecimalField('Precio de venta', max_digits=10, decimal_places=0, validators=[MinValueValidator(1)])
     stock_actual = models.PositiveIntegerField(default=0)
+    stock_critico = models.IntegerField(validators=[MinValueValidator(0)])
     a_pedido = models.BooleanField('A pedido', default=False)
     tiempo_minutos = models.PositiveIntegerField('Minutos de confección', null=True, blank=True, validators=[MinValueValidator(1)])
 

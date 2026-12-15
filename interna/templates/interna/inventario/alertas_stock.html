@@ -123,8 +123,8 @@
                     <td data-order='{{ variante.stock_actual|unlocalize }}'>
                         {{ variante.stock_actual }}
                     </td>
-                    <td data-order='{{ variante.producto.stock_critico|unlocalize }}'>
-                        {{ variante.producto.stock_critico }}
+                    <td data-order='{{ variante.stock_critico|unlocalize }}'>
+                        {{ variante.stock_critico }}
                     </td>
                     <td>
                         {% if variante.stock_actual <= 0 %}

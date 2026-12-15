@@ -1,6 +1,6 @@
 from django import forms
 import uuid
-from decimal import Decimal
+from decimal import Decimal, ROUND_CEILING
 from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.forms import BaseInlineFormSet, BaseFormSet, inlineformset_factory, formset_factory
@@ -73,7 +73,8 @@ class ProductoForm(forms.ModelForm):
 class ProductoVarianteForm(forms.Form):
     ofrecer = forms.BooleanField(required=False)
     precio = forms.DecimalField(required=False, min_value=1, max_digits=10, decimal_places=0)
-    tiempo_minutos = forms.IntegerField(required=False, min_value=1, max_value=2147483647,label='Minutos de confección')
+    tiempo_minutos = forms.IntegerField(required=False, min_value=1, max_value=2147483647,label='Minutos de Confección')
+    stock_critico = forms.IntegerField(label='Stock Crítico', required=False, min_value=0, max_value=2147483647)
     a_pedido = forms.BooleanField(required=False)
 
     def clean(self):
@@ -84,7 +85,10 @@ class ProductoVarianteForm(forms.Form):
                 self.add_error('tiempo_minutos', 'Ingresa los Minutos de esta Talla')
             if 'precio' in datos and datos['precio'] is None:
                 self.add_error('precio', 'Ingresa el Precio de esta Talla')
-        elif datos.get('precio') is not None or datos.get('a_pedido') or datos.get('tiempo_minutos') is not None:
+            if 'stock_critico' in datos and datos['stock_critico'] is None:
+                self.add_error('stock_critico', 'Ingresa el Stock Crítico de Esta Talla')
+        elif datos.get('a_pedido') or any(datos.get(campo) is not None
+            for campo in ('precio', 'tiempo_minutos', 'stock_critico')):
             self.add_error('ofrecer', 'Marca esta Talla para Guardarla')
 
         return datos
@@ -428,10 +432,38 @@ class MaterialPedidoPersonalizadoForm(forms.ModelForm):
             'cantidad_por_unidad': 'Cantidad Necesaria por Unidad'
         }
 
+class BaseMaterialPedidoPersonalizadoFormSet(BaseInlineFormSet):
+    def clean(self):
+        super().clean()
+
+        if any(self.errors):
+            return
+
+        precio = self.instance.precio_unitario
+
+        if precio is None:
+            return
+
+        costo = sum(
+            (fila.cleaned_data['cantidad_por_unidad'] * fila.cleaned_data['materia_prima'].costo_unitario
+                for fila in self.forms
+                if fila.cleaned_data
+                and not fila.cleaned_data.get('DELETE')
+            ),
+            Decimal('0')
+        )
+
+        if precio < costo:
+            minimo = costo.quantize(Decimal('1'), rounding=ROUND_CEILING)
+            importe = format(minimo, ',.0f').replace(',', '.')
+
+            raise forms.ValidationError('El precio acordado por unidad no cubre los materiales, el mínimo por unidad es $' + importe + '.')
+
 MaterialPedidoPersonalizadoFormSet = inlineformset_factory(
     DetallePedidoPersonalizado,
     MaterialPedidoPersonalizado,
     form=MaterialPedidoPersonalizadoForm,
+    formset=BaseMaterialPedidoPersonalizadoFormSet,
     extra=0,
     min_num=1,
     validate_min=True,
