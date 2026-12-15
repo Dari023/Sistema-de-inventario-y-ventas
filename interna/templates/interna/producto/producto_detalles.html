@@ -71,10 +71,6 @@
                             <dt>Tiempo de Confección (min)</dt>
                             <dd>{{ producto.tiempo_fabricacion_minutos|default_if_none:"—" }}</dd>
                         </div>
-                        <div>
-                            <dt>A Pedido</dt>
-                            <dd>{{ producto.a_pedido|yesno:"Sí,No" }}</dd>
-                        </div>
                     {% endif %}
                 </dl>
 
@@ -97,7 +93,6 @@
                                 <th scope="col">Stock Crítico</th>
                                 <th scope="col">Precio Final</th>
                                 <th scope="col">Confección (Minutos)</th>
-                                <th scope="col">A pedido</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -108,7 +103,6 @@
                                     <td>{{ variante.stock_critico }}</td>
                                     <td>${{ variante.precio_final|floatformat:"0g" }}</td>
                                     <td>{{ variante.tiempo_minutos|default_if_none:"—" }}</td>
-                                    <td>{{ variante.a_pedido|yesno:"Sí,No" }}</td>
                                 </tr>
                             {% endfor %}
                         </tbody>

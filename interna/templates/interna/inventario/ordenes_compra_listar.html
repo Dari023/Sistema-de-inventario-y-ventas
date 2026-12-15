@@ -16,12 +16,17 @@
 
         <div class='d-flex flex-wrap gap-2'>
             <a class='detalle-boton detalle-boton-secundario' href="{% url 'inventario' %}">Volver Atrás</a>
+            <form id='form-exportar-ordenes-compra' method='post' action="{% url 'exportar_ordenes_compra' %}">
+                {% csrf_token %}
+                <input type='hidden' name='registro_ids'>
+                <button type='submit' class='boton-crear' disabled>Descargar Excel</button>
+            </form>
             <a href="{% url 'orden_compra_crear' %}" class='boton-crear'>Crear Orden</a>
         </div>
     </header>
 
     <section class='inventario-panel'>
-        <table class='js-datatable' data-columna-acciones='6'>
+        <table class='js-datatable' data-formulario-excel='form-exportar-ordenes-compra' data-columna-acciones='6'>
             <thead>
                 <tr>
                     <th>Orden</th>
@@ -36,7 +41,7 @@
 
             <tbody>
                 {% for orden in ordenes %}
-                    <tr>
+                    <tr data-registro-id='{{ orden.pk|unlocalize }}'>
                         <td class='text-nowrap'>OC-{{ orden.pk }}</td>
                         <td data-order="{{ orden.fecha|date:'U' }}">
                             {{ orden.fecha|date:'d/m/Y H:i' }}

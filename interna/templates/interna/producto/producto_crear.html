@@ -86,7 +86,6 @@
                                 <th scope="col">Ofrecer</th>
                                 <th scope="col">Minutos</th>
                                 <th scope="col">Stock Crítico</th>
-                                <th scope="col">A pedido</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -101,7 +100,6 @@
                                         </label>
                                         {{ fila.stock_critico }}{{ fila.stock_critico.errors }}
                                     </td>
-                                    <td>{{ fila.a_pedido }}{{ fila.a_pedido.errors }}</td>
                                 </tr>
                             {% endfor %}
                         </tbody>

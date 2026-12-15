@@ -30,6 +30,12 @@ class ProductoForm(forms.ModelForm):
         help_text='Por Ejemplo: 90 Minutos Equivalen a una Hora y Media',
         widget=forms.NumberInput(attrs={'class':'form-control', 'min':'1','step':'1'})
     )
+    field_order = [
+        'precio',
+        'tipo_descuento',
+        'descuento_porcentaje',
+        'descuento_monto'
+    ]
 
     class Meta:
         model = Producto
@@ -75,7 +81,6 @@ class ProductoVarianteForm(forms.Form):
     precio = forms.DecimalField(required=False, min_value=1, max_digits=10, decimal_places=0)
     tiempo_minutos = forms.IntegerField(required=False, min_value=1, max_value=2147483647,label='Minutos de Confección')
     stock_critico = forms.IntegerField(label='Stock Crítico', required=False, min_value=0, max_value=2147483647)
-    a_pedido = forms.BooleanField(required=False)
 
     def clean(self):
         datos = super().clean()
@@ -87,7 +92,7 @@ class ProductoVarianteForm(forms.Form):
                 self.add_error('precio', 'Ingresa el Precio de esta Talla')
             if 'stock_critico' in datos and datos['stock_critico'] is None:
                 self.add_error('stock_critico', 'Ingresa el Stock Crítico de Esta Talla')
-        elif datos.get('a_pedido') or any(datos.get(campo) is not None
+        elif any(datos.get(campo) is not None
             for campo in ('precio', 'tiempo_minutos', 'stock_critico')):
             self.add_error('ofrecer', 'Marca esta Talla para Guardarla')
 

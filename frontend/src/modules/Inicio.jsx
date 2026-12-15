@@ -1,13 +1,22 @@
 import { useState, useEffect } from 'react';
-import { Link } from "react-router-dom";
+import { Link, useLocation } from 'react-router-dom';
 import { api } from '../api/Api';
 import bannerTienda from "../assets/Portada.png";
 import '../styles/FAQ.css';
+import fotoSobreNosotros from '../assets/fundadora.jpeg';
+import { OfertasInicio } from './OfertasInicio';
 
 export const Inicio = () => {
   const [preguntas, setPreguntas] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
+  const { hash } = useLocation();
+
+  useEffect(() => {
+    if (hash) {
+      document.getElementById(hash.slice(1))?.scrollIntoView();
+    }
+  }, [hash]);
 
   useEffect(() => {
     let paginaActiva = true;
@@ -51,7 +60,37 @@ export const Inicio = () => {
         </Link>
       </div>
 
-      <section className='faq-inicio'>
+      <OfertasInicio />
+
+      <section id='sobre-nosotros' className='sobre-nosotros'>
+        <figure className='sobre-nosotros-retrato'>
+          <img src={fotoSobreNosotros} alt='Retrato de la fundadora' loading='lazy' className='sobre-nosotros-foto'/>
+          <figcaption>Alejandra, Fundadora de Amigos del Vuelo</figcaption>
+        </figure>
+
+        <div className='sobre-nosotros-texto'>
+          <h2 id='titulo-sobre-nosotros'>Amigos del Vuelo</h2>
+
+          <p>
+            Soy profesora de matemáticas y fundadora de La Tienda de los Amigos del
+            Vuelo. La tienda nació mientras viajaba en kombi con mi familia perruna.
+            Mis tejidos, hechos con fibras naturales y colores vibrantes, reflejan
+            la libertad y la alegría de esa etapa.
+          </p>
+
+          <p>
+            Mi misión es compartir lo que sé a través de talleres de crochet y
+            acompañar a más mujeres que quieran emprender con este oficio. Así,
+            transformamos hilos en historias de vida.
+          </p>
+
+          <Link to='/contacto' className='btn boton-secundario'>
+            Enviar una Consulta
+          </Link>
+        </div>
+      </section>
+
+      <section id='preguntas-frecuentes' className='faq-inicio'>
         <div className='faq-inicio-cabecera'>
           <h2>PREGUNTAS FRECUENTES</h2>
           <p>Resuelve tus Dudas Antes de Comprar</p>

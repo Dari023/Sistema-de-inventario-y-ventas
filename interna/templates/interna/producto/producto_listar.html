@@ -16,8 +16,14 @@
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
             <a class="detalle-boton detalle-boton-secundario" href="{% url 'inventario' %}">Volver Atrás</a>
-            <a class="boton-crear" href="{% url 'exportar_productos' %}">Descargar excel</a>
-            <a class="boton-crear" href="{% url 'producto_crear' %}">Crear Producto</a>
+            <form id='form-exportar-productos' method='post' action="{% url 'exportar_productos' %}">
+                {% csrf_token %}
+                <input type='hidden' name='registro_ids'>
+                <button type='submit' class='boton-crear' disabled>
+                    Descargar Excel
+                </button>
+            </form>
+            <a class='boton-crear' href="{% url 'producto_crear' %}">Crear Producto</a>
         </div>
     </header>
 
@@ -33,6 +39,7 @@
 
         <table id="tabla-productos"
                class="js-datatable"
+               data-formulario-excel='form-exportar-productos'
                data-filtro-estado="filtro-estado"
                data-columna-estado="4"
                data-columna-acciones="5">
@@ -48,7 +55,7 @@
             </thead>
             <tbody>
                 {% for producto in productos %}
-                <tr>
+                <tr data-registro-id='{{ producto.pk|unlocalize }}'>
                     <td>{{ producto.nombre }}</td>
                     <td>{{ producto.categoria }}</td>
                     <td data-order='{{ producto.precio_final|unlocalize }}'>

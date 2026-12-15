@@ -16,7 +16,11 @@
         </div>   
         <div>
             <a class="detalle-boton detalle-boton-secundario" href="{% url 'inventario' %}">Volver Atrás</a>
-            <a href="{% url 'exportar_materias_primas' %}" class="boton-crear">Descargar excel</a>
+            <form id='form-exportar-materias-primas' class='d-inline-block' method='post' action="{% url 'exportar_materias_primas' %}">
+                {% csrf_token %}
+                <input type='hidden' name='registro_ids'>
+                <button type='submit' class='boton-crear' disabled>Descargar Excel</button>
+            </form>
             <a class="boton-crear" href="{% url 'materia_prima_crear' %}">Crear MP </a> 
         </div>
         
@@ -33,7 +37,8 @@
         </div>
 
         <table id="tabla-productos"
-            class="js-datatable"
+               class="js-datatable"
+               data-formulario-excel='form-exportar-materias-primas'
                data-filtro-estado="filtro-estado"
                data-columna-estado="4"
                data-columna-acciones="5">
@@ -50,7 +55,7 @@
             </thead>
             <tbody>
                 {% for mp in materia_prima %}
-                <tr>
+                <tr data-registro-id='{{ mp.pk|unlocalize }}'>
                     <td>{{ mp.nombre }}</td>
                     <td>{{ mp.cantidad_actual }}</td>
                     <td>{{ mp.cantidad_critica }}</td>

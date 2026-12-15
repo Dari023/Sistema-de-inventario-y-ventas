@@ -36,7 +36,7 @@ from .serializers import (
     DatosCompradorSerializer
 )
 
-class ProductoViewSet(viewsets.ModelViewSet):
+class ProductoViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = ProductoSerializer
     queryset = Producto.objects.filter(activo=True)
 
