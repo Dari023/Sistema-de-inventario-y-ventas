@@ -681,3 +681,52 @@ h1, h2 {
   line-height: 1.2;
   letter-spacing: -0.025em;
 }
+
+.sobre-nosotros {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 3rem);
+  max-width: 56rem;
+  margin: clamp(4rem, 7vw, 6rem) auto;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border: 1px solid var(--tienda-borde);
+  border-radius: 1.5rem;
+  background: var(--tienda-superficie);
+}
+
+.sobre-nosotros-retrato {
+  margin: 0;
+  text-align: center;
+}
+
+.sobre-nosotros-foto {
+  display: block;
+  width: min(100%, 11rem);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 40%;
+}
+
+.sobre-nosotros-retrato figcaption {
+  margin-top: 0.75rem;
+  color: var(--tienda-texto-suave);
+  font-size: 0.9rem;
+}
+
+.sobre-nosotros-texto h2 {
+  margin: 0 0 1rem;
+}
+
+.sobre-nosotros-texto p {
+  margin-bottom: 1rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 767px) {
+  .sobre-nosotros {
+    grid-template-columns: 1fr;
+  }
+}

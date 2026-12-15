@@ -233,7 +233,8 @@ export const App = () => {
 
               <div className="tienda-footer-enlaces">
                 <Link to="/catalogo">Catálogo</Link>
-                <span>Preguntas frecuentes</span>
+                <Link to='/#sobre-nosotros'>Sobre Nosotros</Link>
+                <Link to='/#preguntas-frecuentes'>Preguntas Frecuentes</Link>
                 <span>Envíos y retiros</span>
                 <span>Términos y condiciones</span>
               </div>

@@ -989,6 +989,7 @@ def calcular_sugerencia(minutos, materiales, configuracion):
         'iva': iva,
     }
 
+@never_cache
 @login_required
 @permission_required('interna.view_pedido', raise_exception=True)
 def pedido_listar(request):

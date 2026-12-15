@@ -2,9 +2,11 @@ from django.db.models import Q
 from django.core.exceptions import BadRequest
 from django.http import HttpResponse, HttpResponseBadRequest
 from openpyxl import Workbook
+from django.contrib.auth.decorators import login_required, permission_required
+from django.views.decorators.cache import never_cache
 from openpyxl.styles import Alignment, Font, PatternFill
 from django.utils import timezone
-from .models import Producto, MateriaPrima, Pedido
+from .models import Producto, MateriaPrima, Pedido, OrdenCompra
 
 def _excel(nombre, encabezados, filas, formatos=None):
     wb = Workbook()
@@ -46,6 +48,13 @@ def _excel(nombre, encabezados, filas, formatos=None):
         content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     )
     respuesta['Content-Disposition'] = f'attachment; filename="{nombre}.xlsx"'
+
+    resumen = wb.create_sheet('Información')
+    resumen.append(['Fecha y Hora de Generación', timezone.localtime().replace(tzinfo=None)])
+    resumen['B1'].number_format = 'dd/mm/yyyy hh:mm'
+    resumen.column_dimensions['A'].width = 30
+    resumen.column_dimensions['B'].width = 22
+
     wb.save(respuesta)
     return respuesta
 
@@ -63,6 +72,9 @@ def _filas_para_exportar(request, queryset):
     registros = queryset.in_bulk(ids)
     return [registros[pk] for pk in dict.fromkeys(ids) if pk in registros]
 
+@never_cache
+@login_required
+@permission_required('interna.view_producto', raise_exception=True)
 def producto_exportar(request):
     productos = Producto.objects.select_related('categoria').prefetch_related('variantes')
     productos = _filas_para_exportar(request, productos)
@@ -80,6 +92,9 @@ def producto_exportar(request):
 
     return _excel('productos', ['Nombre', 'Categoría', 'Precio', 'Stock total', 'Estado'], filas, formatos={'C': '"$"#,##0'})
 
+@never_cache
+@login_required
+@permission_required('interna.view_materiaprima', raise_exception=True)
 def materia_prima_exportar(request):
     materias_primas = _filas_para_exportar(request, MateriaPrima.objects.all())
     filas = [[m.nombre, m.cantidad_actual, m.cantidad_critica, m.unidad_de_medida,
@@ -88,6 +103,9 @@ def materia_prima_exportar(request):
     return _excel('materias_primas',
                   ['Nombre', 'Stock actual', 'Stock crítico', 'Unidad', 'Costo unitario', 'Estado'], filas)
 
+@never_cache
+@login_required
+@permission_required('interna.view_pedido', raise_exception=True)
 def pedido_exportar(request):
     pedidos = (Pedido.objects
                .filter(Q(tipo_pedido='normal', estado='pagado') | Q(tipo_pedido='personalizado'))
@@ -102,3 +120,29 @@ def pedido_exportar(request):
               p.get_estado_display(),
               p.get_etapa_display() or '—'] for p in pedidos]
     return _excel('pedidos', ['Código', 'Fecha', 'Comprador', 'Total', 'Estado', 'Etapa'], filas)
+
+@never_cache
+@login_required
+@permission_required('interna.view_ordencompra', raise_exception=True)
+def orden_compra_exportar(request):
+    ordenes = OrdenCompra.objects.select_related('proveedor').prefetch_related('detalles')
+    ordenes = _filas_para_exportar(request, ordenes)
+
+    filas = [
+        [
+            f'OC-{orden.pk}',
+            timezone.localtime(orden.fecha).replace(tzinfo=None),
+            orden.proveedor.nombre,
+            orden.get_tipo_documento_display(),
+            orden.numero_documento,
+            orden.total,
+            orden.get_estado_display()
+        ]
+        for orden in ordenes
+    ]
+
+    return _excel(
+        'ordenes_de_compra', ['Orden', 'Fecha y hora', 'Proveedor', 'Tipo de documento', 'Número de documento', 'Total', 'Estado'],
+        filas,
+        formatos={'B': 'dd/mm/yyyy hh:mm', 'F': '"$"#,##0.00'}
+    )
