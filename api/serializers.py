@@ -43,7 +43,7 @@ class ProductoVarianteSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ProductoVariante
-        fields = ['id', 'talla', 'precio', 'precio_final', 'descuento_porcentaje', 'stock_actual', 'a_pedido']
+        fields = ['id', 'talla', 'precio', 'precio_final', 'descuento_porcentaje', 'stock_actual']
 
 class ProductoSerializer(serializers.ModelSerializer):
     descuento_porcentaje = serializers.ReadOnlyField(source='porcentaje_descuento')

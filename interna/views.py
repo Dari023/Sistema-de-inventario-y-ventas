@@ -391,7 +391,6 @@ def _formulario_producto(request, producto):
                 'ofrecer': variante is not None,
                 'precio': variante.precio if variante else None,
                 'stock_critico': variante.stock_critico if variante else None,
-                'a_pedido': variante.a_pedido if variante else False,
                 'tiempo_minutos': variante.tiempo_minutos if variante else None
             }
         )
@@ -515,7 +514,6 @@ def _formulario_producto(request, producto):
                             defaults={
                                 'precio': fila.cleaned_data['precio'],
                                 'stock_critico': fila.cleaned_data['stock_critico'],
-                                'a_pedido': fila.cleaned_data['a_pedido'],
                                 'tiempo_minutos': fila.cleaned_data['tiempo_minutos']
                             }
                         )

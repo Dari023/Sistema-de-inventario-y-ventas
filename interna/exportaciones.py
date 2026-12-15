@@ -1,33 +1,90 @@
 from django.db.models import Q
-from django.http import HttpResponse
-from django.utils import timezone
+from django.core.exceptions import BadRequest
+from django.http import HttpResponse, HttpResponseBadRequest
 from openpyxl import Workbook
+from openpyxl.styles import Alignment, Font, PatternFill
+from django.utils import timezone
 from .models import Producto, MateriaPrima, Pedido
 
-
-def _excel(nombre, encabezados, filas):
+def _excel(nombre, encabezados, filas, formatos=None):
     wb = Workbook()
     ws = wb.active
+    ws.title = nombre.replace('_', ' ').capitalize()
     ws.append(encabezados)
     for fila in filas:
         ws.append(fila)
-    respuesta = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+
+    encabezado = PatternFill(fill_type='solid', fgColor='51394A')
+    fila_alterna = PatternFill(fill_type='solid', fgColor='F7EFF3')
+
+    for celda in ws[1]:
+        celda.fill = encabezado
+        celda.font = Font(bold=True, color='FFFFFF')
+        celda.alignment = Alignment(vertical='center')
+
+    ws.row_dimensions[1].height = 24
+    ws.freeze_panes = 'A2'
+    ws.auto_filter.ref = ws.dimensions
+
+    for numero, fila in enumerate(ws.iter_rows(min_row=2), start=2):
+        for celda in fila:
+            if numero % 2 == 0:
+                celda.fill = fila_alterna
+
+    for letra, formato in (formatos or {}).items():
+        for celda in ws[letra][1:]:
+            celda.number_format = formato
+
+    for columna in ws.columns:
+        ancho = max(
+            len(str(celda.value)) if celda.value is not None else 0
+            for celda in columna
+        )
+        ws.column_dimensions[columna[0].column_letter].width = min(max(ancho + 4, 14), 48)
+
+    respuesta = HttpResponse(
+        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    )
     respuesta['Content-Disposition'] = f'attachment; filename="{nombre}.xlsx"'
     wb.save(respuesta)
     return respuesta
 
+def _filas_para_exportar(request, queryset):
+    if request.method != 'POST':
+        return queryset
+
+    ids_recibidos = request.POST.get('registro_ids', '')
+
+    try:
+        ids = [int(valor) for valor in ids_recibidos.split(',')] if ids_recibidos else []
+    except ValueError as error:
+        raise BadRequest('La Selección de Registros no es Válida') from error
+
+    registros = queryset.in_bulk(ids)
+    return [registros[pk] for pk in dict.fromkeys(ids) if pk in registros]
 
 def producto_exportar(request):
     productos = Producto.objects.select_related('categoria').prefetch_related('variantes')
-    filas = [[p.nombre, p.categoria.nombre, int(p.precio_final), p.stock_para_mostrar,
-              'Activo' if p.activo else 'Deshabilitado'] for p in productos]
-    return _excel('productos', ['Nombre', 'Categoría', 'Precio', 'Stock total', 'Estado'], filas)
+    productos = _filas_para_exportar(request, productos)
 
+    filas = [
+        [
+            producto.nombre,
+            producto.categoria.nombre,
+            int(producto.precio_final),
+            producto.stock_para_mostrar,
+            'Activo' if producto.activo else 'Deshabilitado'
+        ]
+        for producto in productos
+    ]
+
+    return _excel('productos', ['Nombre', 'Categoría', 'Precio', 'Stock total', 'Estado'], filas, formatos={'C': '"$"#,##0'})
 
 def materia_prima_exportar(request):
+    materias_primas = _filas_para_exportar(request, MateriaPrima.objects.all())
     filas = [[m.nombre, m.cantidad_actual, m.cantidad_critica, m.unidad_de_medida,
               m.costo_unitario, 'Activo' if m.estado else 'Deshabilitado']
-             for m in MateriaPrima.objects.all()]
+             for m in materias_primas]
     return _excel('materias_primas',
                   ['Nombre', 'Stock actual', 'Stock crítico', 'Unidad', 'Costo unitario', 'Estado'], filas)
 
@@ -37,6 +94,7 @@ def pedido_exportar(request):
                .select_related('cliente')
                .prefetch_related('detallepedido_set', 'detalles_personalizados')
                .order_by('-fecha_pedido'))
+    pedidos = _filas_para_exportar(request, pedidos)
     filas = [[str(p.id_compra),
               timezone.localtime(p.fecha_pedido).strftime('%d/%m/%Y %H:%M'),
               f'{p.cliente.nombre} {p.cliente.apellido}' if p.cliente else (p.nombre_invitado or 'Invitado'),

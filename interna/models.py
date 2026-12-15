@@ -173,7 +173,6 @@ class ProductoVariante(models.Model):
     precio = models.DecimalField('Precio de venta', max_digits=10, decimal_places=0, validators=[MinValueValidator(1)])
     stock_actual = models.PositiveIntegerField(default=0)
     stock_critico = models.IntegerField(validators=[MinValueValidator(0)])
-    a_pedido = models.BooleanField('A pedido', default=False)
     tiempo_minutos = models.PositiveIntegerField('Minutos de confección', null=True, blank=True, validators=[MinValueValidator(1)])
 
     class Meta:

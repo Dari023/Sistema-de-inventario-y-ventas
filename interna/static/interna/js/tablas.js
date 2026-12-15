@@ -35,6 +35,26 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         const tabla = new DataTable(elemento, opciones);
+        const formularioId = elemento.dataset.formularioExcel;
+        const formulario = formularioId
+            ? document.getElementById(formularioId)
+            : null;
+
+        if (formulario) {
+            formulario.addEventListener('submit', function () {
+                const filas = tabla.rows({
+                    search: 'applied',
+                    order: 'current',
+                    page: 'all'
+                }).nodes().toArray();
+
+                formulario.elements.namedItem('registro_ids').value = filas
+                    .map(fila => fila.dataset.registroId)
+                    .join(",");
+            });
+
+            formulario.querySelector('button[type="submit"]').disabled = false;
+        }
         const filtroId = elemento.dataset.filtroEstado;
         const columnaEstado = elemento.dataset.columnaEstado;
 

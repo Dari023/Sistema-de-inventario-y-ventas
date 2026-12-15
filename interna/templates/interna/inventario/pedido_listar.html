@@ -13,7 +13,11 @@
             <p>Busca un Pedido por su Código</p>
         </div>
         <div>
-            <a href="{% url 'exportar_pedidos' %}" class='boton-crear'>Descargar excel</a>
+            <form id='form-exportar-pedidos' class='d-inline-block' method='post' action="{% url 'exportar_pedidos' %}">
+                {% csrf_token %}
+                <input type='hidden' name='registro_ids'>
+                <button type='submit' class='boton-crear' disabled>Descargar Excel</button>
+            </form>
            {% if perms.interna.add_pedido %}
                 <a href="{% url 'pedido_personalizado_crear' %}" class='boton-crear'>
                     Crear Pedido Personalizado
@@ -36,8 +40,9 @@
     </form>
 
     <table id="tabla-pedidos"
-            class="js-datatable"
-            data-columna-acciones="7">
+           class="js-datatable"
+           data-formulario-excel='form-exportar-pedidos'
+           data-columna-acciones="7">
         <thead>
             <tr>
                 <th>ID</th>
@@ -52,7 +57,7 @@
         </thead>
         <tbody>
         {% for pedido in pedidos %}
-            <tr>
+            <tr data-registro-id='{{ pedido.pk|unlocalize }}'>
                 <td><code>{{ pedido.id }}</code></td>
                 <td data-order="{{ pedido.fecha_pedido|date:'Y-m-d H:i:s' }}">
                     {{ pedido.fecha_pedido|date:"d/m/Y" }}
