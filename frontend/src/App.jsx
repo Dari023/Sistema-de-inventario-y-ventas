@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Routes, Route, Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { Inicio } from "./modules/Inicio";
 import { ProductoListar } from "./modules/ProductoListar";
@@ -27,6 +27,33 @@ export const App = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [cantidadCarrito, setCantidadCarrito] = useState(0);
+  const menuCuentaRef = useRef(null);
+
+  useEffect(() => {
+    setMenuAbierto(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!menuAbierto) return;
+
+    const cerrarAlClickFuera = (e) => {
+      if (menuCuentaRef.current && !menuCuentaRef.current.contains(e.target)) {
+        setMenuAbierto(false);
+      }
+    };
+
+    const cerrarConEscape = (e) => {
+      if (e.key === "Escape") setMenuAbierto(false);
+    };
+
+    document.addEventListener("mousedown", cerrarAlClickFuera);
+    document.addEventListener("keydown", cerrarConEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", cerrarAlClickFuera);
+      document.removeEventListener("keydown", cerrarConEscape);
+    };
+  }, [menuAbierto]);
 
   useEffect(() => {
     const token = localStorage.getItem("access_token");
@@ -117,49 +144,57 @@ export const App = () => {
             </Link>
             <nav className="nav gap-2 align-items-center">
               <NavLink to="/" end className="nav-link tienda-enlace">Inicio</NavLink>
-              <Link to="/catalogo" className="nav-link tienda-enlace">Catálogo</Link>
+              <NavLink to="/catalogo" className="nav-link tienda-enlace">Catálogo</NavLink>
               {!isAuthenticated ? (
                 <>
-                  <Link to="/login" className="nav-link tienda-enlace">Iniciar Sesión</Link>
-                  <Link to="/registro" className="nav-link tienda-enlace">Registrarse</Link>
+                  <NavLink to="/login" className="nav-link tienda-enlace">Iniciar Sesión</NavLink>
+                  <NavLink to="/registro" className="nav-link tienda-enlace">Registrarse</NavLink>
                   
                 </>
               ) : (
-                <div className="tienda-menu-usuario">
+                <div className="tienda-menu-usuario" ref={menuCuentaRef}>
                   <button
                     type="button"
-                    className="nav-link tienda-enlace"
+                    className={`nav-link tienda-enlace tienda-icono${
+                      location.pathname.startsWith("/mi-cuenta") ? " active" : ""
+                    }${menuAbierto ? " abierto" : ""}`}
                     aria-label="Opciones de mi cuenta"
                     aria-expanded={menuAbierto}
                     aria-controls="menu-cuenta"
                     onClick={() => setMenuAbierto(!menuAbierto)}
                   >
-                    <i className="bi bi-person fs-4" aria-hidden="true"></i>
+                    <i className="bi bi-person" aria-hidden="true"></i>
                   </button>
 
                   {menuAbierto && (
                     <div id="menu-cuenta" className="tienda-menu-desplegable">
                       <Link
                         to="/mi-cuenta"
+                        className="tienda-menu-opcion"
                         onClick={() => setMenuAbierto(false)}
                       >
+                        <i className="bi bi-person-circle" aria-hidden="true"></i>
                         Mi cuenta
                       </Link>
 
+                      <div className="tienda-menu-separador" aria-hidden="true"></div>
+
                       <button
-                        type="button" 
+                        type="button"
+                        className="tienda-menu-opcion tienda-menu-salir"
                         onClick={() => {
                           setMenuAbierto(false);
                           cerrarSesion();
                         }}
                       >
+                        <i className="bi bi-box-arrow-right" aria-hidden="true"></i>
                         Cerrar sesión
                       </button>
                     </div>
                   )}
                 </div>
               )}
-              <NavLink to="/carrito" className="nav-link tienda-enlace tienda-carrito" aria-label={`Mi carrito: ${cantidadCarrito} unidades`}><i className="bi bi-cart3 fs-4" aria-hidden="true"></i>  {cantidadCarrito > 0 && (
+              <NavLink to="/carrito" className="nav-link tienda-enlace tienda-icono tienda-carrito" aria-label={`Mi carrito: ${cantidadCarrito} unidades`}><i className="bi bi-cart3" aria-hidden="true"></i>  {cantidadCarrito > 0 && (
               <span className="tienda-carrito-contador" aria-hidden="true">
                 {cantidadCarrito > 99 ? "99+" : cantidadCarrito}
               </span>
