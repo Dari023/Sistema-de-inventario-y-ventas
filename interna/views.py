@@ -694,8 +694,44 @@ def producto_fabricar(request, pk):
     return render(
         request,
         "interna/producto/producto_fabricar.html",
-        {"form": form, "producto": producto, "tiene_tallas": tiene_tallas},
+        {
+            "form": form,
+            "producto": producto,
+            "tiene_tallas": tiene_tallas,
+            "recetas": _recetas_fabricacion(producto, variantes),
+        },
     )
+
+def _recetas_fabricacion(producto, variantes):
+    materiales = list(
+        ProductoMateriaPrima.objects
+        .filter(producto=producto)
+        .select_related('materia_prima')
+        .order_by('materia_prima__nombre')
+    )
+
+    opciones = [(str(variante.pk), f'cantidad_{variante.talla.lower()}') for variante in variantes]
+
+    if not opciones:
+        opciones = [('', 'cantidad_requerida')]
+
+    recetas = {}
+
+    for clave, campo in opciones:
+        recetas[clave] = [
+            {
+                'nombre': material.materia_prima.nombre,
+                'unidad': material.materia_prima.unidad_de_medida,
+                'por_unidad': str(getattr(material, campo)),
+                'stock': str(material.materia_prima.cantidad_actual),
+                'costo': str(material.materia_prima.costo_unitario),
+                'activa': material.materia_prima.estado
+            }
+            for material in materiales
+            if getattr(material, campo) is not None
+        ]
+
+    return recetas
 
 @login_required
 @permission_required('interna.view_producto', raise_exception=True)
