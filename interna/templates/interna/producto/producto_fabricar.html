@@ -8,32 +8,85 @@
 
 {% block content %}
 <main class="inventario formulario-contenedor">
-    <h1>Registrar fabricación: {{ producto.nombre }}</h1>
+    <header class="inventario-cabecera">
+        <div>
+            <h1>REGISTRAR FABRICACIÓN</h1>
+            <p>{{ producto.nombre }}</p>
+        </div>
+    </header>
 
     <section class="inventario-panel">
         <p>
-            Esta operación descuenta materiales y aumenta el stock del producto.
+            Esta operación descuenta los materiales de la receta y aumenta el stock del producto.
+            Revisa los materiales antes de confirmar.
         </p>
 
-        <form class="formulario" method="post">
+        <form class="formulario" method="post" id="form-fabricar">
             {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger">
+                    {% for error in form.non_field_errors %}
+                        <p class="mb-0">{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
 
             <div class="formulario-campo">
                 {{ form.as_p }}
             </div>
 
+            <h2 class="h5 mt-4">Materiales a Utilizar</h2>
+            <p class="text-secondary small" id="fabricar-ayuda">
+                {% if tiene_tallas %}Selecciona una talla para ver su receta.{% else %}Cantidades calculadas según las unidades a fabricar.{% endif %}
+            </p>
+
+            <div class="table-responsive">
+                <table class="table align-middle" id="tabla-fabricar">
+                    <thead>
+                        <tr>
+                            <th>Materia Prima</th>
+                            <th>Por Unidad</th>
+                            <th>Consumo Total</th>
+                            <th>Stock Actual</th>
+                            <th>Stock Restante</th>
+                            <th>Costo</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="7">Activa JavaScript para ver los materiales.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex flex-wrap gap-4 mb-3">
+                <p class="mb-0"><strong>Costo de Materiales:</strong> <span id="fabricar-costo">—</span></p>
+                <p class="mb-0"><strong>Máximo Fabricable con el Stock Actual:</strong> <span id="fabricar-maximo">—</span></p>
+            </div>
+
+            <div class="alert alert-warning" id="fabricar-aviso" hidden></div>
+
             <div class="formulario-acciones">
-                <button type="submit"
+                <button type="submit" id="fabricar-boton"
                         class="formulario-boton formulario-boton-principal">
                     Registrar fabricación
                 </button>
 
                 <a class="formulario-boton formulario-boton-secundario"
-                   href="{% url 'producto_listar' %}">
+                   href="{% url 'producto_detalles' producto.pk %}">
                     Cancelar
                 </a>
             </div>
         </form>
     </section>
 </main>
+
+{{ recetas|json_script:"datos-recetas" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'interna/js/producto_fabricar.js' %}"></script>
 {% endblock %}

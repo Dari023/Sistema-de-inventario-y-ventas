@@ -16,14 +16,28 @@
     </header>
 
     <section class="inventario-panel">
-        <div class="filtro-estado">
-            <label for="filtro-movimientos-tipo">Tipo:</label>
-            <select id="filtro-movimientos-tipo">
-                <option value="">Todos</option>
-                <option value="Entrada">Entradas</option>
-                <option value="Salida">Salidas</option>
-            </select>
-        </div>
+        <form method="get" class="filtros-barra">
+            <div>
+                <label for="desde">Desde</label>
+                <input type="date" id="desde" name="desde" value="{{ desde }}">
+            </div>
+            <div>
+                <label for="hasta">Hasta</label>
+                <input type="date" id="hasta" name="hasta" value="{{ hasta }}">
+            </div>
+            <div class="filtros-barra-acciones">
+                <button type="submit" class="boton-crear">Aplicar</button>
+                <a href="{% url 'movimientos_listar' %}" class="boton-crear filtros-barra-limpiar">Limpiar</a>
+            </div>
+            <div class="filtros-barra-tipo">
+                <label for="filtro-movimientos-tipo">Tipo</label>
+                <select id="filtro-movimientos-tipo">
+                    <option value="">Todos</option>
+                    <option value="Entrada">Entradas</option>
+                    <option value="Salida">Salidas</option>
+                </select>
+            </div>
+        </form>
 
         <table id="tabla-movimientos"
                class="js-datatable"
@@ -86,4 +100,8 @@
         </table>    
     </section>
 </main>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'interna/js/filtro_fechas.js' %}"></script>
 {% endblock %}

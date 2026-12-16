@@ -99,6 +99,31 @@
     cursor: pointer;
 }
 
+.categoria-imagen {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 0 0 0.75rem;
+}
+
+.categoria-imagen img {
+    width: 8rem;
+    height: 8rem;
+    border: 0.0625rem solid #EDE3DE;
+    border-radius: 0.625rem;
+    background: #FFF8F4;
+    object-fit: cover;
+}
+
+.categoria-imagen figcaption {
+    color: #726B7C;
+    font-size: 0.875rem;
+}
+
+.formulario-campo > .categoria-imagen-quitar {
+    margin-top: 0.75rem;
+}
+
 .formulario-ayuda {
     margin: 0.5rem 0 0;
     color: #726B7C;
@@ -171,6 +196,12 @@
 .formulario-boton-secundario:hover {
     border-color: #F38A6A;
     background: #FFF0E9;
+}
+
+.formulario-boton:disabled,
+.formulario-boton:disabled:hover {
+    background: #A9A1B0;
+    cursor: not-allowed;
 }
 
 .formulario-boton:focus-visible {

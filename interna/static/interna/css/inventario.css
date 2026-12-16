@@ -54,6 +54,66 @@ body {
     overflow-x: auto;
 }
 
+.filtros-barra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 0.0625rem solid #EDE3DE;
+}
+
+.filtros-barra label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.filtros-barra input,
+.filtros-barra select {
+    height: 2.75rem;
+    min-width: 10rem;
+    padding: 0 0.75rem;
+    border: 0.0625rem solid #D9CFDB;
+    border-radius: 0.5rem;
+    background: white;
+    color: #3B3446;
+    font: inherit;
+}
+
+.filtros-barra-acciones {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.filtros-barra .boton-crear {
+    display: inline-flex;
+    align-items: center;
+    height: 2.75rem;
+    padding: 0 1.125rem;
+    border: 0.0625rem solid #3B3446;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.filtros-barra .filtros-barra-limpiar {
+    border-color: #D9CFDB;
+    background: white;
+    color: #3B3446;
+}
+
+.filtros-barra .filtros-barra-limpiar:hover {
+    border-color: #F38A6A;
+    background: #FFF0E9;
+}
+
+.filtros-barra-tipo {
+    margin-left: auto;
+}
+
 .filtro-estado {
     display: flex;
     align-items: center;

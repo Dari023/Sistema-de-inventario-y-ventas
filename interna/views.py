@@ -86,10 +86,12 @@ def obtener_contexto_dashboard(request):
         fecha_desde = date.fromisoformat(desde) if desde else None
         fecha_hasta = date.fromisoformat(hasta) if hasta else None
     except ValueError:
-        return HttpResponseBadRequest('Las fechas no son válidas.')
+        messages.error(request, 'Las Fechas Ingresadas no son Válidas')
+        return redirect('home')
 
     if fecha_desde and fecha_hasta and fecha_desde > fecha_hasta:
-        return HttpResponseBadRequest('La fecha desde no puede ser posterior a la fecha hasta.')
+        messages.error(request, 'La Fecha Desde no Puede ser Posterior a la Fecha Hasta')
+        return redirect('home')
     
     pedidos_pagados = Pedido.objects.filter(
         estado='pagado',
@@ -692,8 +694,44 @@ def producto_fabricar(request, pk):
     return render(
         request,
         "interna/producto/producto_fabricar.html",
-        {"form": form, "producto": producto, "tiene_tallas": tiene_tallas},
+        {
+            "form": form,
+            "producto": producto,
+            "tiene_tallas": tiene_tallas,
+            "recetas": _recetas_fabricacion(producto, variantes),
+        },
     )
+
+def _recetas_fabricacion(producto, variantes):
+    materiales = list(
+        ProductoMateriaPrima.objects
+        .filter(producto=producto)
+        .select_related('materia_prima')
+        .order_by('materia_prima__nombre')
+    )
+
+    opciones = [(str(variante.pk), f'cantidad_{variante.talla.lower()}') for variante in variantes]
+
+    if not opciones:
+        opciones = [('', 'cantidad_requerida')]
+
+    recetas = {}
+
+    for clave, campo in opciones:
+        recetas[clave] = [
+            {
+                'nombre': material.materia_prima.nombre,
+                'unidad': material.materia_prima.unidad_de_medida,
+                'por_unidad': str(getattr(material, campo)),
+                'stock': str(material.materia_prima.cantidad_actual),
+                'costo': str(material.materia_prima.costo_unitario),
+                'activa': material.materia_prima.estado
+            }
+            for material in materiales
+            if getattr(material, campo) is not None
+        ]
+
+    return recetas
 
 @login_required
 @permission_required('interna.view_producto', raise_exception=True)
@@ -775,7 +813,31 @@ def movimientos_listar(request):
         .all()
     )
 
-    return render(request,"interna/inventario/movimientos_listar.html", {"movimientos": movimientos})
+    desde = request.GET.get('desde', '')
+    hasta = request.GET.get('hasta', '')
+
+    try:
+        fecha_desde = date.fromisoformat(desde) if desde else None
+        fecha_hasta = date.fromisoformat(hasta) if hasta else None
+    except ValueError:
+        messages.error(request, 'Las Fechas Ingresadas no son Válidas')
+        return redirect('movimientos_listar')
+
+    if fecha_desde and fecha_hasta and fecha_desde > fecha_hasta:
+        messages.error(request, 'La Fecha Desde no Puede ser Posterior a la Fecha Hasta')
+        return redirect('movimientos_listar')
+
+    if fecha_desde:
+        movimientos = movimientos.filter(fecha__date__gte=fecha_desde)
+
+    if fecha_hasta:
+        movimientos = movimientos.filter(fecha__date__lte=fecha_hasta)
+
+    return render(request,"interna/inventario/movimientos_listar.html", {
+        "movimientos": movimientos,
+        "desde": desde,
+        "hasta": hasta
+    })
 
 @login_required
 @permission_required("interna.change_movimientomateriaprima", raise_exception=True,)
