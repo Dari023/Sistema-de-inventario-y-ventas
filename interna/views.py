@@ -86,10 +86,12 @@ def obtener_contexto_dashboard(request):
         fecha_desde = date.fromisoformat(desde) if desde else None
         fecha_hasta = date.fromisoformat(hasta) if hasta else None
     except ValueError:
-        return HttpResponseBadRequest('Las fechas no son válidas.')
+        messages.error(request, 'Las Fechas Ingresadas no son Válidas')
+        return redirect('home')
 
     if fecha_desde and fecha_hasta and fecha_desde > fecha_hasta:
-        return HttpResponseBadRequest('La fecha desde no puede ser posterior a la fecha hasta.')
+        messages.error(request, 'La Fecha Desde no Puede ser Posterior a la Fecha Hasta')
+        return redirect('home')
     
     pedidos_pagados = Pedido.objects.filter(
         estado='pagado',
