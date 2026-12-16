@@ -63,6 +63,10 @@ body {
     color 0.2s ease;
 }
 
+.tienda-enlace:focus {
+  color: var(--tienda-texto);
+}
+
 .tienda-enlace:hover {
   background-color: var(--tienda-naranjo-suave);
   color: var(--tienda-naranjo-oscuro);
@@ -628,7 +632,6 @@ body {
     color: #756252;
 }
 
-
 @media (min-width: 48rem) {
   .registro-requisitos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -646,7 +649,46 @@ body {
 
 .tienda-menu-usuario > button {
     border: 0;
+}
+
+.tienda-icono {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
     background: transparent;
+    font-size: 1.35rem;
+}
+
+.tienda-icono.abierto {
+    background-color: var(--tienda-naranjo-suave);
+    color: var(--tienda-naranjo-oscuro);
+}
+
+.tienda-enlace:focus-visible {
+    outline: 0.1875rem solid var(--tienda-naranjo);
+    outline-offset: 0.125rem;
+    box-shadow: none;
+}
+
+.tienda-carrito-contador {
+    position: absolute;
+    top: -0.15rem;
+    right: -0.25rem;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 0.3rem;
+    border: 0.125rem solid var(--tienda-superficie);
+    border-radius: 1rem;
+    background-color: var(--tienda-naranjo-oscuro);
+    color: white;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1rem;
+    text-align: center;
 }
 
 .tienda-menu-desplegable {
@@ -683,7 +725,7 @@ body {
 }
 
 .tienda-menu-opcion i {
-  color: var(--tienda-naranjo-oscuro);
+  color: currentColor;
   font-size: 1.15rem;
 }
 
@@ -695,8 +737,20 @@ body {
 }
 
 .tienda-menu-opcion:focus-visible {
-  outline: 2px solid var(--tienda-naranjo-oscuro);
+  outline: 2px solid currentColor;
   outline-offset: -2px;
+}
+
+.tienda-menu-separador {
+  height: 1px;
+  margin: 0.25rem 0.35rem;
+  background-color: var(--tienda-borde);
+}
+
+.tienda-menu-salir:hover,
+.tienda-menu-salir:focus-visible {
+  background-color: var(--estado-rojo-fondo);
+  color: var(--estado-rojo-texto);
 }
 
 .cuenta-menu {
