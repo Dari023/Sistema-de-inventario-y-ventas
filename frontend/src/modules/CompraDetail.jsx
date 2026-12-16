@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
+import { toast } from 'react-toastify';
 import { api } from "../api/Api";
 import "../styles/CompraDetail.css";
 
@@ -13,6 +14,7 @@ export const CompraDetail = () => {
   const { id_compra } = useParams();
   const [compra, setCompra] = useState(null);
   const [error, setError] = useState(null);
+  const [descargandoPdf, setDescargandoPdf] = useState(false);
 
   useEffect(() => {
     setCompra(null);
@@ -28,6 +30,32 @@ export const CompraDetail = () => {
         )
       );
   }, [id_compra]);
+
+  const descargarComprobante = async () => {
+      setDescargandoPdf(true);
+
+      try {
+        const { data } = await api.get(
+          `compras/${id_compra}/comprobante-pdf/`,
+          { responseType: 'blob' }
+        );
+
+        const url = URL.createObjectURL(data);
+        const enlace = document.createElement('a');
+
+        enlace.href = url;
+        enlace.download = `Comprobante_Pedido_${compra.id}.pdf`;
+        document.body.appendChild(enlace);
+        enlace.click();
+        enlace.remove();
+
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch {
+        toast.error('No Pudimos Descargar el Comprobante, Inténtalo Nuevamente');
+      } finally {
+        setDescargandoPdf(false);
+      }
+    };
 
   if (error) {
     return (
@@ -205,12 +233,20 @@ export const CompraDetail = () => {
           </Link>
         )}
 
+        {compra.tipo_pedido === 'normal' &&
+          compra.estado === 'pagado' &&
+          !compra.cancelado && (
+            <button type='button' className='comprobante-boton' onClick={descargarComprobante} disabled={descargandoPdf}>
+              {descargandoPdf ? 'Descargando' : 'Descargar Comprobante (PDF)'}
+            </button>
+          )}
+
         <Link to="/catalogo" className="comprobante-boton">
-          Seguir comprando
+          Seguir Comprando
         </Link>
 
         <Link to="/" className="comprobante-enlace">
-          Volver al inicio
+          Volver al Inicio
         </Link>
       </footer>
     </article>

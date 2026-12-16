@@ -138,22 +138,17 @@ export const App = () => {
                   </button>
 
                   {menuAbierto && (
-                    <div id="menu-cuenta" className="tienda-menu-desplegable">
-                      <Link
-                        to="/mi-cuenta"
-                        onClick={() => setMenuAbierto(false)}
-                      >
-                        Mi cuenta
+                    <div id='menu-cuenta' className='tienda-menu-desplegable'>
+                      <Link to='/mi-cuenta' className='tienda-menu-opcion' onClick={() => setMenuAbierto(false)}>
+                        <span>Mi Cuenta</span>
                       </Link>
 
-                      <button
-                        type="button" 
-                        onClick={() => {
+                      <button type='button' className='tienda-menu-opcion' onClick={() => {
                           setMenuAbierto(false);
                           cerrarSesion();
                         }}
                       >
-                        Cerrar sesión
+                        <span>Cerrar Sesión</span>
                       </button>
                     </div>
                   )}
@@ -170,7 +165,7 @@ export const App = () => {
         </div>
       </header>
 
-      <main className="container py-4 py-md-5 flex-grow-1">
+      <main className={location.pathname === '/' ? 'flex-grow-1 pb-4 pb-md-5' : 'container py-4 py-md-5 flex-grow-1'}>
         <Routes>
           <Route path="/" element={<Inicio />} />
           <Route path="/catalogo" element={<ProductoListar />} />
@@ -235,8 +230,12 @@ export const App = () => {
                 <Link to="/catalogo">Catálogo</Link>
                 <Link to='/#sobre-nosotros'>Sobre Nosotros</Link>
                 <Link to='/#preguntas-frecuentes'>Preguntas Frecuentes</Link>
-                <span>Envíos y retiros</span>
-                <span>Términos y condiciones</span>
+                <a href='/documentos/terminos-y-condiciones.pdf' target='_blank' rel='noopener noreferrer'>
+                  Términos y Condiciones
+                </a>
+                <a href='/documentos/aviso-tratamiento-datos.pdf' target='_blank' rel='noopener noreferrer'>
+                  Tratamiento de Datos
+                </a>
               </div>
             </div>
 

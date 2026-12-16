@@ -90,24 +90,29 @@ export const Pedidos = () => {
                     </small>
                   </div>
 
-                  <div className='d-flex flex-wrap gap-2'>
-                    <Link to={`/seguimiento/${pedido.id_compra}`} className='btn btn-sm btn-outline-secondary'>
+                  <div className='pedidos-acciones d-flex flex-wrap gap-2'>
+                    <Link to={`/seguimiento/${pedido.id_compra}`} className='btn btn-sm boton-secundario px-3 py-1'>
                       Seguimiento
                     </Link>
 
                     {!personalizado && (
-                      <Link to={`/compra/${pedido.id_compra}`} className='btn btn-sm btn-outline-secondary'>
+                      <Link to={`/compra/${pedido.id_compra}`} className='btn btn-sm boton-secundario px-3 py-1'>
                         Comprobante
                       </Link>
                     )}
 
                     {personalizado && pedido.enlace_cliente && (
-                    <a href={pedido.enlace_cliente} className='btn btn-sm btn-dark'>
-                      {pedido.cancelado || pedido.estado === 'pagado'
-                        ? 'Ver encargo'
-                        : 'Ver y pagar'}
-                    </a>
-                  )}
+                      <a href={pedido.enlace_cliente} className={`btn btn-sm px-3 py-1 ${
+                          pedido.cancelado || pedido.estado === 'pagado'
+                            ? 'boton-secundario'
+                            : 'boton-principal'
+                        }`}
+                      >
+                        {pedido.cancelado || pedido.estado === 'pagado'
+                          ? 'Ver Encargo'
+                          : 'Ver y Pagar'}
+                      </a>
+                    )}
                   </div>
                 </div>
 
