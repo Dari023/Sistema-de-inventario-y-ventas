@@ -1,10 +1,12 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/Api";
 import { toast } from 'react-toastify';
 import "../styles/carrito.css";
 export const Carrito = () => {
   const [carrito, setCarrito] = useState(null);
+  const [parametros] = useSearchParams();
+  const pagoCancelado = parametros.get('pago') === 'cancelado';
 
   const cargarCarrito = () => {
     api.get("carrito/")
@@ -60,9 +62,16 @@ const eliminarProducto = (detalleId) => {
   return (
     <section className="carrito">
         <header className="carrito-cabecera">
-          <h1>Mi carrito</h1>
-          <p>Revisa tus productos antes de continuar.</p>
+          <h1>MI CARRITO</h1>
+          <p>Revisa tus productos antes de continuar</p>
         </header>
+
+        {pagoCancelado && (
+          <div className='alert alert-warning' role='status'>
+            <strong>El Pago se Canceló</strong>{' '}
+            Puedes Volver a Intentarlo Desde Continuar al Pago
+          </div>
+        )}
 
         {carrito.detalles && carrito.detalles.length > 0 ? (
           <div className="carrito-contenido">
@@ -124,15 +133,11 @@ const eliminarProducto = (detalleId) => {
 
               <div className="carrito-acciones">
                 <Link to="/catalogo" className="carrito-seguir">
-                  ← Seguir comprando
+                  Seguir Comprando
                 </Link>
 
-                <button
-                  type="button"
-                  className="carrito-vaciar"
-                  onClick={cancelarCompra}
-                >
-                  Vaciar carrito
+                <button type="button" className="carrito-vaciar" onClick={cancelarCompra}>
+                  Vaciar Carrito
                 </button>
               </div>
             </div>
@@ -150,11 +155,8 @@ const eliminarProducto = (detalleId) => {
                 <strong>{formatoPrecio(carrito.total)}</strong>
               </div>
 
-              <Link
-                to="/checkout"
-                className="btn boton-principal carrito-pagar"
-              >
-                Continuar al pago →
+              <Link to="/checkout" className="btn boton-principal carrito-pagar">
+                Continuar al Pago 
               </Link>
             </aside>
           </div>

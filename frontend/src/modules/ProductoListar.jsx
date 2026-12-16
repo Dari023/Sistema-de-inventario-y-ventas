@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api/Api";
 import { toast } from "react-toastify";
+import { PrecioProducto } from './PrecioProducto';
 
 const formatoPrecio = new Intl.NumberFormat("es-CL", {style: "currency", currency: "CLP", maximumFractionDigits: 0});
 const filtrosIniciales = {nombre: '', categoria: '', minimo: '', maximo: '', descuento: false, orden: 'nombre'};
@@ -15,14 +16,23 @@ function tieneStock(producto) {
     : producto.stock_actual > 0;
 }
 
-function precioCatalogo(producto, conDescuento = true) {
+function opcionCatalogo(producto) {
   const opciones = producto.variantes?.length
     ? producto.variantes
     : [producto];
 
-  return Math.min(...opciones.map((opcion) => Number(
-    conDescuento ? (opcion.precio_final ?? opcion.precio) : opcion.precio
-  )));
+  return opciones.reduce((menor, opcion) =>
+    Number(opcion.precio_final ?? opcion.precio) <
+    Number(menor.precio_final ?? menor.precio)
+      ? opcion
+      : menor
+  );
+}
+
+function precioCatalogo(producto, conDescuento = true) {
+  const opcion = opcionCatalogo(producto);
+
+  return Number(conDescuento ? (opcion.precio_final ?? opcion.precio) : opcion.precio);
 }
 
 function filtrarProductos(productos, filtros) {
@@ -115,7 +125,7 @@ export const ProductoListar = () => {
   return (
     <section>
       <header className="mb-4">
-        <h1 className="mb-2">CATÁLOGO DE PRODUCTOS</h1>
+        <h1 className="mb-2" style={{ fontWeight: 900 }}>CATÁLOGO DE PRODUCTOS</h1>
         <p className="text-secondary mb-0">Explora Nuestras Categorías y Encuentra tus Favoritos</p>
       </header>
 
@@ -214,11 +224,11 @@ export const ProductoListar = () => {
 
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <h2 className="h4 fw-bold mb-0">
-          {categoriaSeleccionada?.nombre || "Nuestros productos"}
+          {categoriaSeleccionada?.nombre || "Nuestros Productos"}
         </h2>
         {!cargando && !errorCarga && !rangoInvalido && (
           <span className="text-secondary">
-            {resultados.length} {resultados.length === 1 ? "producto" : "productos"}
+            {resultados.length} {resultados.length === 1 ? "producto" : "Productos"}
           </span>
         )}
       </div>
@@ -239,10 +249,7 @@ export const ProductoListar = () => {
           {resultados.map((prod) => {
             const disponible = tieneStock(prod);
             const tieneTallas = prod.variantes?.length > 0;
-            const precioOriginal = precioCatalogo(prod, false);
-            const precioFinal = precioCatalogo(prod);
-            const conDescuento = precioFinal < precioOriginal;
-            const porcentaje = Math.floor((precioOriginal - precioFinal) * 1000 / precioOriginal) / 10;
+            const opcionPrecio = opcionCatalogo(prod);
 
             return (
               <div className="col" key={prod.id}>
@@ -266,28 +273,7 @@ export const ProductoListar = () => {
 
                     <h3 className="h5 producto-nombre">{prod.nombre}</h3>
 
-                    <p className="mb-3">
-                      {tieneTallas && (
-                        <small className="text-secondary me-2">Desde</small>
-                      )}
-                      {conDescuento && (
-                        <del className="text-secondary small me-2">
-                          {formatoPrecio.format(precioCatalogo(prod, false))}
-                        </del>
-                      )}
-                      <strong>
-                        {formatoPrecio.format(precioCatalogo(prod))}
-                      </strong>
-                      {conDescuento && (
-                        <small className="ms-2">
-                          {porcentaje < 0.1
-                            ? 'Descuento < 0,1 %'
-                            : `−${porcentaje.toLocaleString('es-CL', {
-                                maximumFractionDigits: 1,
-                              })} %`}
-                        </small>
-                      )}
-                    </p>
+                    <PrecioProducto original={opcionPrecio.precio} final={opcionPrecio.precio_final ?? opcionPrecio.precio} desde={tieneTallas}/>
 
                     <div className="d-grid gap-2 mt-auto">
                       <Link to={`/producto/${prod.id}`} className="btn boton-secundario">

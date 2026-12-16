@@ -60,7 +60,9 @@ export const Inicio = () => {
         </Link>
       </div>
 
-      <OfertasInicio />
+      <div className='container'>
+        <OfertasInicio />
+      </div>
 
       <section id='sobre-nosotros' className='sobre-nosotros'>
         <figure className='sobre-nosotros-retrato'>
@@ -92,7 +94,7 @@ export const Inicio = () => {
 
       <section id='preguntas-frecuentes' className='faq-inicio'>
         <div className='faq-inicio-cabecera'>
-          <h2>PREGUNTAS FRECUENTES</h2>
+          <h2 style={{ fontWeight: 900 }}>PREGUNTAS FRECUENTES</h2>
           <p>Resuelve tus Dudas Antes de Comprar</p>
         </div>
 
@@ -116,6 +118,31 @@ export const Inicio = () => {
           ))}
         </div>
       </section>
+      <ul className='inicio-compra' aria-label='Opciones de pago y entrega'>
+        <li>
+          <div className='inicio-compra-icono'>
+            <img src='/imagenes/webpay.png' alt='' loading='lazy' />
+          </div>
+          <strong>Pago con Webpay</strong>
+          <span>Tarjetas de Débito y Crédito</span>
+        </li>
+
+        <li>
+          <div className='inicio-compra-icono'>
+            <img src='/imagenes/envio.png' alt='' loading='lazy' />
+          </div>
+          <strong>Envío a Domicilio</strong>
+          <span>Consulta el Costo Según tu Comuna</span>
+        </li>
+
+        <li>
+          <div className='inicio-compra-icono'>
+            <img src='/imagenes/retiro.png' alt='' loading='lazy' />
+          </div>
+          <strong>Retiro en Tienda</strong>
+          <span>Retira tu Pedido en Arica</span>
+        </li>
+      </ul>
     </section>
   );
 };

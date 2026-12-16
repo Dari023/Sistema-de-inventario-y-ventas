@@ -4,6 +4,7 @@ import { api } from "../api/Api";
 import { toast } from 'react-toastify';
 import { ResenasProducto } from "./Resenas";
 import "../styles/ProductoDetalles.css";
+import { PrecioProducto } from './PrecioProducto';
 
 const formatoPrecio = new Intl.NumberFormat("es-CL", {style: "currency", currency: "CLP", maximumFractionDigits: 0});
 
@@ -104,22 +105,7 @@ export const ProductoDetalles = () => {
       <div className="detalle-informacion">
         <h1>{producto.nombre}</h1>
 
-          <p className="detalle-precio">
-            <span className="detalle-precio-etiqueta">
-              {tieneTallas && !variante ? "Desde" : "Precio"}
-            </span>
-            {tieneDescuento && (
-              <del className='text-secondary'>
-                {formatoPrecio.format(precioOriginal)}
-              </del>
-            )}
-            <strong>{formatoPrecio.format((precio))}</strong>
-              {porcentajeDescuento < 0.1
-                ? 'Descuento < 0,1 %'
-                : `−${porcentajeDescuento.toLocaleString('es-CL', {
-                    maximumFractionDigits: 1,
-                  })} %`}
-          </p>
+          <PrecioProducto original={opcionPrecio.precio} final={opcionPrecio.precio_final ?? opcionPrecio.precio} desde={tieneTallas && !variante} enDetalle/>
 
           {tieneTallas && (
             <div className='detalle-talla'>

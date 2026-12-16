@@ -15,6 +15,7 @@ urlpatterns = [
     path('login/', views.LoginCorreoView.as_view(), name='api_login'),
     path('token/refresh/', TokenRefreshView.as_view(), name='api_token_refresh'),
     path('compras/<uuid:id_compra>/', views.CompraDetailView.as_view(), name='compra-detail'),
+    path('compras/<uuid:id_compra>/comprobante-pdf/', views.CompraDetailView.as_view(como_pdf=True), name='compra-comprobante-pdf'),
     path('webpay/iniciar/', views.WebpayIniciarView.as_view(), name='api_webpay_iniciar'),
     path('webpay/retorno/', views.WebpayRetornoView.as_view(), name='api_webpay_retorno'),
     path('mi-cuenta/pedidos/', views.HistorialPedidosView.as_view(), name='api_historial_pedidos'),

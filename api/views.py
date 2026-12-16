@@ -11,7 +11,7 @@ from django.db.models import F, Q
 from django.conf import settings
 from decimal import Decimal
 from django.core import signing
-from django.http import Http404
+from django.http import FileResponse, Http404
 from django.template.loader import render_to_string
 from transbank.webpay.webpay_plus.transaction import Transaction as WpTx
 from transbank.common.integration_commerce_codes import IntegrationCommerceCodes
@@ -379,6 +379,7 @@ class WebpayRetornoView(APIView):
 
 class CompraDetailView(APIView):
     permission_classes = [AllowAny]
+    como_pdf = False
 
     def get(self, request, id_compra):
         pedidos = (Pedido.objects.filter(Q(tipo_pedido='normal', estado='pagado') | Q(tipo_pedido='personalizado'))
@@ -395,6 +396,15 @@ class CompraDetailView(APIView):
                 pedidos = pedidos.none()
 
         pedido = get_object_or_404(pedidos, id_compra=id_compra)
+
+        if self.como_pdf:
+            if pedido.tipo_pedido != 'normal' or pedido.estado != 'pagado' or pedido.cancelado:
+                raise Http404
+
+            respuesta = FileResponse(generar_comprobante_pdf(pedido), as_attachment=True, filename=f'Comprobante_Pedido_{pedido.pk}.pdf', content_type='application/pdf')
+            respuesta['Cache-Control'] = 'private, no-store'
+            return respuesta
+
         datos = PedidoSerializer(pedido, context={'request': request}).data
 
         datos['puede_resenar'] = (pedido.tipo_pedido == 'normal' and pedido.estado == 'pagado' and pedido.etapa == 'entregado'
