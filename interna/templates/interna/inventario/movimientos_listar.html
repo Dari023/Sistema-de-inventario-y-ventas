@@ -16,6 +16,19 @@
     </header>
 
     <section class="inventario-panel">
+        <form method="get" class="d-flex flex-wrap align-items-end gap-3 mb-3">
+            <div>
+                <label for="desde" class="form-label">Desde</label>
+                <input type="date" id="desde" name="desde" value="{{ desde }}" class="form-control">
+            </div>
+            <div>
+                <label for="hasta" class="form-label">Hasta</label>
+                <input type="date" id="hasta" name="hasta" value="{{ hasta }}" class="form-control">
+            </div>
+            <button type="submit" class="btn boton-crear">Aplicar</button>
+            <a href="{% url 'movimientos_listar' %}" class="btn boton-crear">Limpiar</a>
+        </form>
+
         <div class="filtro-estado">
             <label for="filtro-movimientos-tipo">Tipo:</label>
             <select id="filtro-movimientos-tipo">
@@ -86,4 +99,8 @@
         </table>    
     </section>
 </main>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'interna/js/filtro_fechas.js' %}"></script>
 {% endblock %}

@@ -813,7 +813,31 @@ def movimientos_listar(request):
         .all()
     )
 
-    return render(request,"interna/inventario/movimientos_listar.html", {"movimientos": movimientos})
+    desde = request.GET.get('desde', '')
+    hasta = request.GET.get('hasta', '')
+
+    try:
+        fecha_desde = date.fromisoformat(desde) if desde else None
+        fecha_hasta = date.fromisoformat(hasta) if hasta else None
+    except ValueError:
+        messages.error(request, 'Las Fechas Ingresadas no son Válidas')
+        return redirect('movimientos_listar')
+
+    if fecha_desde and fecha_hasta and fecha_desde > fecha_hasta:
+        messages.error(request, 'La Fecha Desde no Puede ser Posterior a la Fecha Hasta')
+        return redirect('movimientos_listar')
+
+    if fecha_desde:
+        movimientos = movimientos.filter(fecha__date__gte=fecha_desde)
+
+    if fecha_hasta:
+        movimientos = movimientos.filter(fecha__date__lte=fecha_hasta)
+
+    return render(request,"interna/inventario/movimientos_listar.html", {
+        "movimientos": movimientos,
+        "desde": desde,
+        "hasta": hasta
+    })
 
 @login_required
 @permission_required("interna.change_movimientomateriaprima", raise_exception=True,)
