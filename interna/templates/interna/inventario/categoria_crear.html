@@ -45,6 +45,23 @@
                                 {{ campo }}
                                 <span>{{ campo.label }}</span>
                             </label>
+                        {% elif campo.name == 'imagen' %}
+                            <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+
+                            <figure class="categoria-imagen"{% if not campo.value or not campo.value.url %} hidden{% endif %} id="categoria-imagen">
+                                <img src="{% if campo.value and campo.value.url %}{{ campo.value.url }}{% endif %}"
+                                     alt="Imagen de la categoría" id="categoria-imagen-vista">
+                                <figcaption id="categoria-imagen-texto">Imagen Actual</figcaption>
+                            </figure>
+
+                            <input type="file" name="{{ campo.html_name }}" id="{{ campo.id_for_label }}" accept="image/*">
+
+                            {% if campo.value and campo.value.url %}
+                                <label class="formulario-checkbox categoria-imagen-quitar" for="{{ campo.html_name }}-clear_id">
+                                    <input type="checkbox" name="{{ campo.html_name }}-clear" id="{{ campo.html_name }}-clear_id">
+                                    <span>Quitar la Imagen Actual</span>
+                                </label>
+                            {% endif %}
                         {% else %}
                             <label for="{{ campo.id_for_label }}">
                                 {{ campo.label }}
@@ -90,4 +107,8 @@
     </section>
 
 </main>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'interna/js/categoria_imagen.js' %}"></script>
 {% endblock %}
