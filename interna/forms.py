@@ -321,19 +321,13 @@ class PreguntaFrecuenteForm(forms.ModelForm):
         fields = [
             'pregunta',
             'respuesta',
-            'orden',
             'activo',
         ]
 
         labels = {
             'pregunta': 'Pregunta',
             'respuesta': 'Respuesta',
-            'orden': 'Orden de aparición',
             'activo': 'Activa'
-        }
-
-        help_texts = {
-            'orden': 'Los números menores aparecen primero'
         }
 
         widgets = {
