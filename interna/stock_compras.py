@@ -13,7 +13,7 @@ from .models import (
 
 MAX_STOCK = Decimal('9999999.999')
 
-def _mover_stock(materia, tipo, motivo, cantidad, responsable, observacion, orden=None):
+def _mover_stock(materia, tipo, motivo, cantidad, responsable, observacion, orden=None, *, costo_unitario=None):
     if not materia.estado:
         raise ValidationError(f'{materia.nombre} Está Deshabilitada')
 
@@ -42,7 +42,8 @@ def _mover_stock(materia, tipo, motivo, cantidad, responsable, observacion, orde
         saldo_resultante=saldo,
         responsable=responsable,
         observacion=observacion,
-        orden_compra=orden
+        orden_compra=orden,
+        costo_unitario=(materia.costo_unitario if costo_unitario is None else costo_unitario)
     )
 
     materia.cantidad_actual = saldo
@@ -144,7 +145,7 @@ def recibir_orden_compra(pk, responsable):
     for fila in filas:
         materia = materias[fila.materia_prima_id]
 
-        _mover_stock(materia, 'ENTRADA', 'COMPRA', fila.cantidad, responsable, f'Recepción de OC-{orden.pk}', orden)
+        _mover_stock(materia, 'ENTRADA', 'COMPRA', fila.cantidad, responsable, f'Recepción de OC-{orden.pk}', orden=orden, costo_unitario=fila.costo_unitario)
 
         MateriaPrima.objects.filter(pk=materia.pk).update(costo_unitario=fila.costo_unitario)
 

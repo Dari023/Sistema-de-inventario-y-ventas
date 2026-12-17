@@ -393,3 +393,16 @@ body {
         width: calc(100% - 1.5rem);
     }
 }
+
+#detalle-fabricacion {
+    width: min(48rem, calc(100% - 2rem));
+    max-height: 85vh;
+    padding: 1.5rem;
+    border: 0;
+    border-radius: 1rem;
+    overflow: auto;
+}
+
+#detalle-fabricacion::backdrop {
+    background: rgb(0 0 0 / 45%);
+}

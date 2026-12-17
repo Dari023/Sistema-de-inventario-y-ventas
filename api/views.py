@@ -19,20 +19,12 @@ from transbank.common.integration_api_keys import IntegrationApiKeys
 from rest_framework.exceptions import PermissionDenied as PermisoResenaDenegado
 from uuid import UUID
 from urllib.parse import quote
-from interna.models import Producto, DetallePedido, Pedido, CategoriaProducto, Resena, PreguntaFrecuente, ProductoVariante
+from interna.models import Producto, DetallePedido, Pedido, CategoriaProducto, Resena, PreguntaFrecuente, ProductoVariante, MovimientoProducto
 from .models import Cliente
 from interna.views import generar_comprobante_pdf
 from .serializers import ConsultaCrearSerializer
-from .serializers import (
-    ProductoSerializer,
-    PedidoSerializer,
-    CategoriaProductoSerializer,
-    RegistroClienteSerializer,
-    LoginCorreoSerializer,
-    MiCuentaSerializer,
-    ResenaCrearSerializer,
-    ResenaPublicaSerializer,
-    PreguntaFrecuenteSerializer,
+from .serializers import (ProductoSerializer, PedidoSerializer, CategoriaProductoSerializer, RegistroClienteSerializer,
+    LoginCorreoSerializer, MiCuentaSerializer, ResenaCrearSerializer, ResenaPublicaSerializer, PreguntaFrecuenteSerializer,
     DatosCompradorSerializer
 )
 
@@ -369,6 +361,16 @@ class WebpayRetornoView(APIView):
                 if not stock_actualizado:
                     transaction.set_rollback(True)
                     return redirect(f"{frontend}/carrito?pago=sin-stock")
+
+                MovimientoProducto.objects.create(
+                    producto_id=detalle.producto_id,
+                    variante_id=detalle.variante_id,
+                    pedido=pedido,
+                    tipo='SALIDA',
+                    motivo='VENTA',
+                    cantidad=detalle.cantidad,
+                    saldo_resultante=inventario.values_list('stock_actual', flat=True).get()
+                )
 
             transaction.on_commit(
                 lambda: enviar_correo_compra(pedido.pk, frontend),
