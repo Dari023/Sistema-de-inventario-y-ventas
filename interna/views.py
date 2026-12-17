@@ -6,7 +6,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.files import File
 from django.core.mail import send_mail
-from django.db.models import F, Q, Sum, Prefetch
+from django.db.models import F, Q, Sum, Max, Prefetch
 from django.utils import timezone
 from django import forms
 from django.contrib import messages
@@ -19,6 +19,7 @@ from django.contrib.auth.decorators import login_required, permission_required
 from django.views.decorators.cache import never_cache
 from datetime import date
 import io
+import json
 from django.http import HttpResponse
 from django.views.decorators.http import require_GET
 from xhtml2pdf import pisa
@@ -1252,13 +1253,43 @@ def preguntas_frecuentes_listar(request):
     )
 
 @login_required
+@permission_required('interna.change_preguntafrecuente', raise_exception=True)
+@require_POST
+def preguntas_frecuentes_ordenar(request):
+    try:
+        ids = [int(valor) for valor in json.loads(request.body).get('ids', [])]
+    except (ValueError, TypeError, AttributeError):
+        return JsonResponse({'error': 'El Orden Enviado no es Válido'}, status=400)
+
+    with transaction.atomic():
+        todas = list(PreguntaFrecuente.objects.select_for_update().order_by('orden', 'pk'))
+        por_id = {pregunta.pk: pregunta for pregunta in todas}
+
+        if not ids or len(set(ids)) != len(ids) or any(pk not in por_id for pk in ids):
+            return JsonResponse({'error': 'El Orden Enviado no es Válido'}, status=400)
+
+        visibles = set(ids)
+        reordenadas = iter(por_id[pk] for pk in ids)
+        resultado = [next(reordenadas) if pregunta.pk in visibles else pregunta for pregunta in todas]
+
+        for posicion, pregunta in enumerate(resultado, start=1):
+            pregunta.orden = posicion
+
+        PreguntaFrecuente.objects.bulk_update(resultado, ['orden'])
+
+    return JsonResponse({'orden': {pregunta.pk: pregunta.orden for pregunta in resultado}})
+
+@login_required
 @permission_required('interna.add_preguntafrecuente', raise_exception=True)
 def pregunta_frecuente_crear(request):
     if request.method == 'POST':
         form = PreguntaFrecuenteForm(request.POST)
 
         if form.is_valid():
-            form.save()
+            pregunta = form.save(commit=False)
+            ultimo = PreguntaFrecuente.objects.aggregate(maximo=Max('orden'))['maximo'] or 0
+            pregunta.orden = ultimo + 1
+            pregunta.save()
             return redirect('preguntas_frecuentes_listar')
     else:
         form = PreguntaFrecuenteForm()

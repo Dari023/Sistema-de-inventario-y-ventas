@@ -45,9 +45,41 @@
             </form>
         </div>
 
-        <div class='faq-admin-lista'>
+        {% if perms.interna.change_preguntafrecuente and preguntas|length > 1 %}
+            <p class='faq-admin-ayuda'>
+                <i class='bi bi-arrows-move' aria-hidden='true'></i>
+                Arrastra las preguntas desde el ícono <i class='bi bi-grip-vertical' aria-hidden='true'></i>
+                o usa las flechas para cambiar el orden en que aparecen en la tienda. Se guarda automáticamente.
+            </p>
+        {% endif %}
+
+        <p class='faq-admin-estado-orden' id='faq-estado-orden' role='status' aria-live='polite'></p>
+
+        <div class='faq-admin-lista'
+             id='faq-lista'
+             {% if perms.interna.change_preguntafrecuente and preguntas|length > 1 %}
+                 data-url-ordenar="{% url 'preguntas_frecuentes_ordenar' %}"
+                 data-csrf='{{ csrf_token }}'
+             {% endif %}>
             {% for pregunta in preguntas %}
-                <article class='faq-admin-tarjeta'>
+                <article class='faq-admin-tarjeta' data-id='{{ pregunta.pk }}'>
+                    {% if perms.interna.change_preguntafrecuente and preguntas|length > 1 %}
+                        <div class='faq-admin-mover'>
+                            <span class='faq-admin-asa' title='Arrastrar para ordenar' aria-hidden='true'>
+                                <i class='bi bi-grip-vertical'></i>
+                            </span>
+                            <button type='button' class='faq-admin-flecha' data-mover='-1'
+                                    aria-label='Subir: {{ pregunta.pregunta }}'>
+                                <i class='bi bi-chevron-up' aria-hidden='true'></i>
+                            </button>
+                            <button type='button' class='faq-admin-flecha' data-mover='1'
+                                    aria-label='Bajar: {{ pregunta.pregunta }}'>
+                                <i class='bi bi-chevron-down' aria-hidden='true'></i>
+                            </button>
+                        </div>
+                    {% endif %}
+
+                    <div class='faq-admin-contenido'>
 
                     <details>
                         <summary>
@@ -70,7 +102,7 @@
                     </details>
 
                     <div class='faq-admin-pie'>
-                        <span>Orden: {{ pregunta.orden }}</span>
+                        <span class='faq-admin-posicion'>Posición: <strong>{{ pregunta.orden }}</strong></span>
 
                         {% if perms.interna.change_preguntafrecuente %}
                             <div class='faq-admin-acciones'>
@@ -102,6 +134,7 @@
                             </div>
                         {% endif %}
                     </div>
+                    </div>
 
                 </article>
             {% empty %}
@@ -111,4 +144,8 @@
 
     </section>
 </main>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'interna/js/faq_ordenar.js' %}"></script>
 {% endblock %}
