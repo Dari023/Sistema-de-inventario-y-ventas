@@ -6,7 +6,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.files import File
 from django.core.mail import send_mail
-from django.db.models import F, Q, Sum, Max
+from django.db.models import F, Q, Sum, Max, Prefetch
 from django.utils import timezone
 from django import forms
 from django.contrib import messages
@@ -25,51 +25,17 @@ from django.views.decorators.http import require_GET
 from xhtml2pdf import pisa
 from django.template.loader import render_to_string
 logger = logging.getLogger(__name__)
-from .pedidos_personalizados import (
-    crear_enlace_pedido_personalizado,
-    obtener_pedido_personalizado_por_token,
+from .pedidos_personalizados import (crear_enlace_pedido_personalizado, obtener_pedido_personalizado_por_token,
     resumen_pagos_personalizado)
-from .models import (Producto, 
-    ProductoMateriaPrima, 
-    MateriaPrima, 
-    CategoriaProducto, 
-    MovimientoMateriaPrima, 
-    ConfiguracionPrecio,
-    Resena,
-    PreguntaFrecuente,
-    HistorialEtapaPedido,
-    ProductoVariante,
-    Pedido,
-    Consulta,
-    DetallePedidoPersonalizado,
-    MaterialPedidoPersonalizado,
-    FabricacionPedidoPersonalizado,
-    Pedido,
-    DetallePedido,
-    RespuestaConsulta,
-    TarifaEnvio)
-from .forms import (
-    ProductoForm, 
-    MateriaPrimaForm, 
-    ProductoMateriaPrimaForm, 
-    CategoriaProductoForm, 
-    ProductoMateriaPrimaFormSet, 
-    FabricacionForm,
-    MovimientoObservacionForm,
-    ConfiguracionPrecioForm,
-    PrecioMaterialesFormSet,
-    TiempoPrecioForm,
-    PreguntaFrecuenteForm,
-    ProductoVarianteForm,
-    PedidoPersonalizadoForm,
-    DetallePedidoPersonalizadoForm,
-    MaterialPedidoPersonalizadoFormSet,
-    ArticulosPedidoPersonalizadoFormSet,
-    FabricacionPedidoPersonalizadoForm,
-    PedidoPersonalizadoDatosForm,
-    CancelacionPedidoPersonalizadoForm,
-    PedidoPersonalizadoCrearForm,
-    RespuestaConsultaForm,
+from .models import (Producto, ProductoMateriaPrima, MateriaPrima, CategoriaProducto, MovimientoMateriaPrima, 
+    ConfiguracionPrecio, Resena, PreguntaFrecuente, HistorialEtapaPedido, ProductoVariante, Pedido, Consulta,
+    DetallePedidoPersonalizado, MaterialPedidoPersonalizado, FabricacionPedidoPersonalizado, Pedido, DetallePedido,
+    RespuestaConsulta, TarifaEnvio, MovimientoProducto, BajaProducto)
+from .forms import (ProductoForm, MateriaPrimaForm, ProductoMateriaPrimaForm, CategoriaProductoForm, 
+    ProductoMateriaPrimaFormSet, FabricacionForm, MovimientoObservacionForm, ConfiguracionPrecioForm, PrecioMaterialesFormSet,
+    TiempoPrecioForm, PreguntaFrecuenteForm, ProductoVarianteForm, PedidoPersonalizadoForm, DetallePedidoPersonalizadoForm,
+    MaterialPedidoPersonalizadoFormSet, ArticulosPedidoPersonalizadoFormSet, FabricacionPedidoPersonalizadoForm,
+    PedidoPersonalizadoDatosForm, CancelacionPedidoPersonalizadoForm, PedidoPersonalizadoCrearForm, RespuestaConsultaForm,
     TarifaEnvioForm)
 
 def obtener_contexto_dashboard(request):
@@ -669,6 +635,22 @@ def producto_fabricar(request, pk):
                         else producto.nombre
                     )
 
+                    destino_stock = variante if variante is not None else producto
+                    destino_stock.stock_actual += cantidad
+                    destino_stock.save(update_fields=['stock_actual'])
+                    costo_materiales = sum((materia.costo_unitario * consumo for materia, consumo in consumos), 
+                        Decimal('0')).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+                    fabricacion = MovimientoProducto.objects.create(
+                        producto=producto,
+                        variante=variante,
+                        tipo='ENTRADA',
+                        motivo='FABRICACION',
+                        cantidad=cantidad,
+                        saldo_resultante=destino_stock.stock_actual,
+                        costo_materiales_total=costo_materiales,
+                        responsable=request.user
+                    )
+
                     for materia_prima, consumo in consumos:
                         stock_anterior = materia_prima.cantidad_actual
                         materia_prima.cantidad_actual -= consumo
@@ -681,14 +663,12 @@ def producto_fabricar(request, pk):
                             cantidad=consumo,
                             saldo_resultante=materia_prima.cantidad_actual,
                             responsable=request.user,
+                            fabricacion_catalogo=fabricacion,
+                            costo_unitario=materia_prima.costo_unitario,
                             observacion=(f'Fabricación de {cantidad} Unidad(es) de {nombre} (ID {producto.pk})')
                         )
 
                         _avisar_stock_materia(request, materia_prima, stock_anterior, materia_prima.cantidad_actual)
-
-                    destino_stock = variante if variante is not None else producto
-                    destino_stock.stock_actual += cantidad
-                    destino_stock.save(update_fields=["stock_actual"])
 
                     return redirect("producto_detalles", producto.pk)
 
@@ -805,17 +785,117 @@ def materia_prima_editar(request, pk):
 
     return render(request, 'interna/inventario/materia_prima_crear.html', {'form': form, 'materia_prima': materia})
 
+def _fila_fabricacion(fabricacion, consumos, articulo, origen, pedido_id=None):
+    materiales = []
+    subtotal_acumulado = Decimal('0')
+    costos_completos = bool(consumos)
+
+    for consumo in consumos:
+        costo = consumo.costo_unitario
+        subtotal = None
+
+        if costo is None:
+            costos_completos = False
+        else:
+            importe = consumo.cantidad * costo
+            subtotal_acumulado += importe
+            subtotal = importe.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+        materiales.append({
+            'nombre': consumo.materia_prima.nombre,
+            'cantidad': consumo.cantidad,
+            'unidad': consumo.materia_prima.unidad_de_medida,
+            'costo_unitario': costo,
+            'subtotal': subtotal
+        })
+
+    total = getattr(fabricacion, 'costo_materiales_total', None)
+    if total is None and costos_completos:
+        total = subtotal_acumulado.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+    costo_por_unidad = None
+    if total is not None and fabricacion.cantidad:
+        costo_por_unidad = (total / fabricacion.cantidad).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+    return {
+        'fecha': fabricacion.fecha,
+        'articulo': articulo,
+        'origen': origen,
+        'pedido_id': pedido_id,
+        'cantidad': fabricacion.cantidad,
+        'responsable': fabricacion.responsable,
+        'costo_por_unidad': costo_por_unidad,
+        'costo_total': total,
+        'materiales': materiales,
+        'registro_id': f'fabricacion-{origen.lower()}:{fabricacion.pk}',
+    }
+
+def _reporte_fabricaciones(filtros, incluir_encargos):
+    consumos = MovimientoMateriaPrima.objects.select_related('materia_prima').order_by('materia_prima__nombre', 'pk')
+
+    catalogo = (MovimientoProducto.objects
+        .filter(tipo='ENTRADA', motivo='FABRICACION', **filtros)
+        .select_related('producto', 'variante', 'responsable')
+        .prefetch_related(Prefetch('consumos', queryset=consumos, to_attr='insumos'))
+    )
+
+    filas = []
+    for fabricacion in catalogo:
+        articulo = fabricacion.producto.nombre
+        if fabricacion.variante:
+            articulo += f' · Talla {fabricacion.variante.get_talla_display()}'
+
+        filas.append(
+            _fila_fabricacion(fabricacion, fabricacion.insumos, articulo, 'Catálogo')
+        )
+
+    if incluir_encargos:
+        encargos = (FabricacionPedidoPersonalizado.objects
+            .filter(**filtros)
+            .select_related('detalle', 'responsable')
+            .prefetch_related(
+                Prefetch('movimientos', queryset=consumos, to_attr='insumos')
+            )
+        )
+
+        for fabricacion in encargos:
+            filas.append(_fila_fabricacion(
+                fabricacion,
+                fabricacion.insumos,
+                fabricacion.detalle.descripcion,
+                'Encargo',
+                pedido_id=fabricacion.detalle.pedido_id
+            ))
+
+    return sorted(filas, key=lambda fila: fila['fecha'], reverse=True)
+
+def _movimientos_inventario(filtros, clase):
+    consultas = {}
+
+    if clase != 'producto':
+        consultas['insumo'] = MovimientoMateriaPrima.objects.select_related('materia_prima', 'responsable')
+
+    if clase != 'insumo':
+        consultas['producto'] = MovimientoProducto.objects.select_related('producto', 'variante', 'responsable')
+        consultas['baja'] = BajaProducto.objects.select_related('producto', 'variante', 'responsable')
+
+    movimientos = []
+    for origen, consulta in consultas.items():
+        for movimiento in consulta.filter(**filtros):
+            movimiento.registro_id = f'{origen}:{movimiento.pk}'
+            movimientos.append(movimiento)
+
+    return sorted(movimientos, key=lambda movimiento: movimiento.fecha, reverse=True)
+
 @login_required
 @permission_required('interna.view_movimientomateriaprima', raise_exception=True)
 def movimientos_listar(request):
-    movimientos = (
-        MovimientoMateriaPrima.objects
-        .select_related("materia_prima", "responsable")
-        .all()
-    )
-
     desde = request.GET.get('desde', '')
     hasta = request.GET.get('hasta', '')
+    clase = request.GET.get('clase', '')
+
+    if clase not in ('insumo', 'producto', 'fabricaciones'):
+        clase = ''
 
     try:
         fecha_desde = date.fromisoformat(desde) if desde else None
@@ -828,16 +908,30 @@ def movimientos_listar(request):
         messages.error(request, 'La Fecha Desde no Puede ser Posterior a la Fecha Hasta')
         return redirect('movimientos_listar')
 
+    filtros = {}
     if fecha_desde:
-        movimientos = movimientos.filter(fecha__date__gte=fecha_desde)
-
+        filtros['fecha__date__gte'] = fecha_desde
     if fecha_hasta:
-        movimientos = movimientos.filter(fecha__date__lte=fecha_hasta)
+        filtros['fecha__date__lte'] = fecha_hasta
+
+    if clase == 'fabricaciones':
+        return render(request, 'interna/inventario/movimientos_listar.html', {
+            'fabricaciones': _reporte_fabricaciones(
+                filtros,
+                incluir_encargos=request.user.has_perm('interna.view_pedido')
+            ),
+            'desde': desde,
+            'hasta': hasta,
+            'clase': clase
+        })
+
+    movimientos = _movimientos_inventario(filtros, clase)
 
     return render(request,"interna/inventario/movimientos_listar.html", {
         "movimientos": movimientos,
         "desde": desde,
-        "hasta": hasta
+        "hasta": hasta,
+        'clase': clase
     })
 
 @login_required
@@ -1746,6 +1840,7 @@ def _registrar_fabricacion_personalizada(pedido_pk, detalle_pk, cantidad, fabric
             motivo='FABRICACION',
             cantidad=consumo,
             saldo_resultante=materia.cantidad_actual,
+            costo_unitario=materia.costo_unitario,
             responsable=responsable,
             fabricacion_personalizada=fabricacion,
             observacion=(f'Pedido Personalizado #{pedido.pk}, ' f'Artículo #{detalle.pk}: ' f'Fabricación de {cantidad} Unidad(es)')

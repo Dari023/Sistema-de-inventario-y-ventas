@@ -164,3 +164,21 @@ def producto_baja(request, pk):
             )
         }
     )
+
+class BajaProductoObservacionForm(forms.Form):
+    observacion = forms.CharField(label='Observación', max_length=300, widget=forms.Textarea(attrs={'rows': 4}))
+
+@login_required
+@permission_required(('interna.view_producto', 'interna.registrar_baja_producto'), raise_exception=True)
+@require_http_methods(['GET', 'POST'])
+def baja_producto_observacion_editar(request, pk):
+    baja = get_object_or_404(BajaProducto.objects.select_related('producto', 'variante'), pk=pk)
+    datos = request.POST if request.method == 'POST' else None
+    form = BajaProductoObservacionForm(datos, initial={'observacion': baja.motivo})
+
+    if request.method == 'POST' and form.is_valid():
+        baja.motivo = form.cleaned_data['observacion']
+        baja.save(update_fields=['motivo'])
+        return redirect('movimientos_listar')
+
+    return render(request, 'interna/inventario/movimiento_observacion.html', {'form': form, 'movimiento': baja})

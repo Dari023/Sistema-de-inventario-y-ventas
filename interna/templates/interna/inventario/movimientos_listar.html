@@ -15,43 +15,190 @@
         </div>
     </header>
 
+    <form id='form-exportar-movimientos' method='post' action="{% url 'exportar_movimientos' %}">
+        {% csrf_token %}
+        <input type='hidden' name='registro_ids'>
+        <input type='hidden' name='desde' value='{{ desde }}'>
+        <input type='hidden' name='hasta' value='{{ hasta }}'>
+        <input type='hidden' name='clase' value='{{ clase }}'>
+        <button type='submit' class='boton-crear' disabled style="margin-bottom: 1rem;">Descargar Excel</button>
+    </form>
+
     <section class="inventario-panel">
         <form method="get" class="filtros-barra">
-            <div>
-                <label for="desde">Desde</label>
-                <input type="date" id="desde" name="desde" value="{{ desde }}">
-            </div>
-            <div>
-                <label for="hasta">Hasta</label>
-                <input type="date" id="hasta" name="hasta" value="{{ hasta }}">
-            </div>
-            <div class="filtros-barra-acciones">
-                <button type="submit" class="boton-crear">Aplicar</button>
-                <a href="{% url 'movimientos_listar' %}" class="boton-crear filtros-barra-limpiar">Limpiar</a>
-            </div>
-            <div class="filtros-barra-tipo">
-                <label for="filtro-movimientos-tipo">Tipo</label>
-                <select id="filtro-movimientos-tipo">
-                    <option value="">Todos</option>
-                    <option value="Entrada">Entradas</option>
-                    <option value="Salida">Salidas</option>
-                </select>
-            </div>
+                <div>
+                    <label for="desde">Desde</label>
+                    <input type="date" id="desde" name="desde" value="{{ desde }}">
+                </div>
+                <div>
+                    <label for="hasta">Hasta</label>
+                    <input type="date" id="hasta" name="hasta" value="{{ hasta }}">
+                </div>
+                <div>
+                    <label for='clase'>Clase de Artículo</label>
+                        <select id='clase' name='clase'>
+                            <option value='' {% if not clase %}selected{% endif %}>Todos</option>
+                            <option value='insumo' {% if clase == 'insumo' %}selected{% endif %}>
+                                Insumo
+                            </option>
+                            <option value='producto' {% if clase == 'producto' %}selected{% endif %}>
+                                Producto Terminado
+                            </option>
+                            <option value='fabricaciones' {% if clase == 'fabricaciones' %}selected{% endif %}>
+                                Fabricaciones
+                            </option>
+                        </select>
+                </div>
+                <div class="filtros-barra-acciones">
+                    <button type="submit" class="boton-crear">Aplicar</button>
+                    <a href="{% url 'movimientos_listar' %}" class="boton-crear filtros-barra-limpiar">Limpiar</a>
+                </div>
+            {% if clase != 'fabricaciones' %}
+                <div class="filtros-barra-tipo">
+                    <label for="filtro-movimientos-tipo">Tipo</label>
+                    <select id="filtro-movimientos-tipo">
+                        <option value="">Todos</option>
+                        <option value="Entrada">Entradas</option>
+                        <option value="Salida">Salidas</option>
+                    </select>
+                </div>
+            {% endif %}
         </form>
 
-        <table id="tabla-movimientos"
-               class="js-datatable"
-               data-orden="desc"
-               data-filtro-estado="filtro-movimientos-tipo"
-               data-columna-estado="2">
+        {% if clase == 'fabricaciones' %}
+        <table id='tabla-fabricaciones' class='js-datatable' data-orden='desc' data-columna-acciones='4' data-formulario-excel='form-exportar-movimientos'>
+            <thead>
+                <tr>
+                    <th>Fecha y Hora</th>
+                    <th>Artículo</th>
+                    <th>Unidades</th>
+                    <th>Costo Total de Materiales</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fila in fabricaciones %}
+                    <tr data-registro-id='{{ fila.registro_id }}'>
+                        <td data-order="{{ fila.fecha|date:'YmdHis' }}">
+                            {{ fila.fecha|date:"d/m/Y H:i" }}
+                        </td>
+                        <td>
+                            <strong>{{ fila.articulo }}</strong>
+                            <small class='d-block text-secondary'>
+                                {% if fila.pedido_id %}
+                                    <a href="{% url 'pedido_detalles' fila.pedido_id %}">
+                                        Encargo #{{ fila.pedido_id }}
+                                    </a>
+                                {% else %}
+                                    {{ fila.origen }}
+                                {% endif %}
+                            </small>
+                        </td>
+                        <td>{{ fila.cantidad }}</td>
+                        <td data-order="{{ fila.costo_total|unlocalize }}">
+                            {% if fila.costo_total is not None %}
+                                ${{ fila.costo_total|floatformat:"2g" }}
+                            {% else %}
+                                Sin registro
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button type='button' class="btn btn-sm btn-outline-secondary" data-ver-fabricacion>
+                                Detalles
+                            </button>
+
+                            <template>
+                                <p><strong>{{ fila.articulo }}</strong> · {{ fila.origen }}</p>
+                                <p>
+                                    <strong>Responsable:</strong>
+                                    {{ fila.responsable.username|default:"Sin responsable" }}<br>
+                                    <strong>Unidades Fabricadas:</strong> {{ fila.cantidad }}<br>
+                                    <strong>Costo de Materiales por Unidad Fabricada:</strong>
+                                    {% if fila.costo_por_unidad is not None %}
+                                        ${{ fila.costo_por_unidad|floatformat:"2g" }}
+                                    {% else %}
+                                        Sin Registro
+                                    {% endif %}
+                                </p>
+
+                                {% if fila.materiales %}
+                                    <div class='table-responsive'>
+                                        <table class='table table-sm align-middle'>
+                                            <thead>
+                                                <tr>
+                                                    <th scope='col'>Insumo</th>
+                                                    <th scope='col'>Cantidad Usada</th>
+                                                    <th scope='col'>Costo Unitario del Insumo</th>
+                                                    <th scope='col'>Subtotal</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for material in fila.materiales %}
+                                                    <tr>
+                                                        <th scope='row'>{{ material.nombre }}</th>
+                                                        <td>
+                                                            {{ material.cantidad|floatformat:"-3" }}
+                                                            {{ material.unidad }}
+                                                        </td>
+                                                        {% if material.subtotal is not None %}
+                                                            <td>${{ material.costo_unitario|floatformat:"2g" }}</td>
+                                                            <td>${{ material.subtotal|floatformat:"2g" }}</td>
+                                                        {% else %}
+                                                            <td>Sin Registro</td>
+                                                            <td>Sin Registro</td>
+                                                        {% endif %}
+                                                    </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                            <tfoot>
+                                                <tr>
+                                                    <th scope='row' colspan='3'>Total de Materiales</th>
+                                                    <td>
+                                                        {% if fila.costo_total is not None %}
+                                                            <strong>${{ fila.costo_total|floatformat:"2g" }}</strong>
+                                                        {% else %}
+                                                            Sin Registro
+                                                        {% endif %}
+                                                    </td>
+                                                </tr>
+                                            </tfoot>
+                                        </table>
+                                    </div>
+                                {% else %}
+                                    <p>Sin Consumos Vinculados</p>
+                                {% endif %}
+                            </template>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <dialog id='detalle-fabricacion'>
+            <h2 id='titulo-detalle-fabricacion' class='h5 mb-3'>Detalle de Fabricación</h2>
+            <div id='contenido-detalle-fabricacion'></div>
+            <form method='dialog' class='text-end mt-3'>
+                <button class='btn btn-secondary' autofocus>Cerrar</button>
+            </form>
+        </dialog>
+        {% else %}
+
+        <table id='tabla-movimientos'
+               class='js-datatable'
+               data-orden='desc'
+               data-filtro-estado='filtro-movimientos-tipo'
+               data-columna-estado='3'
+               data-formulario-excel='form-exportar-movimientos'>
 
             <thead>
                 <tr>
                     <th>Fecha y Hora</th>
-                    <th>Materia Prima</th>
+                    <th>Artículo</th>
+                    <th>Clase</th>
                     <th>Tipo</th>
                     <th>Motivo</th>
                     <th>Cantidad</th>
+                    <th>Costo Unitario</th>
                     <th>Saldo Resultante</th>
                     <th>Responsable</th>
                     <th>Observación</th>
@@ -60,48 +207,111 @@
 
             <tbody>
                 {% for movimiento in movimientos %}
-                <tr>
-                    <td data-order="{{ movimiento.fecha|date:'YmdHis' }}">{{ movimiento.fecha|date:"d/m/Y H:i" }}</td>
-                    <td>{{ movimiento.materia_prima.nombre }}</td>
-                    <td data-search="{{ movimiento.get_tipo_display }}">
-                        {% if movimiento.tipo == "ENTRADA" %}
-                            <span class="estado estado-activo">Entrada</span>
-                        {% else %}
-                            <span class="estado estado-deshabilitado">Salida</span>
-                        {% endif %}
-                    </td>
-                    <td>{{ movimiento.get_motivo_display }}</td>
-                    <td data-order="{{ movimiento.cantidad|unlocalize }}">
-                        {{ movimiento.cantidad|floatformat:"-3" }}
-                        {{ movimiento.materia_prima.unidad_de_medida }}
-                    </td>
-                    <td data-order="{{ movimiento.saldo_resultante|unlocalize }}">
-                        {{ movimiento.saldo_resultante|floatformat:"-3" }}
-                        {{ movimiento.materia_prima.unidad_de_medida }}
-                    </td>
-                    <td>{{ movimiento.responsable.username|default:"Sin responsable" }}</td>
-                    <td data-search="{{ movimiento.observacion }}">
-                        <p class="movimiento-observacion-texto">{{ movimiento.observacion|default:"—" }}</p>
-                        {% if perms.interna.change_movimientomateriaprima %}
-                            <div class="acciones">
-                                <a href="{% url 'movimiento_observacion_editar' movimiento.pk %}">
-                                    {% if movimiento.observacion %}
-                                        Editar
-                                    {% else %}
-                                        Agregar
+                    {% with unidad=movimiento.materia_prima.unidad_de_medida|default:"UN" %}
+                        <tr data-registro-id='{{ movimiento.registro_id }}'>
+                            <td data-order="{{ movimiento.fecha|date:'YmdHis' }}">
+                                {{ movimiento.fecha|date:"d/m/Y H:i" }}
+                            </td>
+                            {% if movimiento.materia_prima_id %}
+                                <td>{{ movimiento.materia_prima.nombre }}</td>
+                                <td>Insumo</td>
+                            {% else %}
+                                <td>
+                                    {{ movimiento.producto.nombre }}
+                                    {% if movimiento.variante %}
+                                        <small class='d-block'>
+                                            Talla {{ movimiento.variante.get_talla_display }}
+                                        </small>
                                     {% endif %}
-                                </a>
-                            </div>
-                        {% endif %}
-                    </td>
-                </tr>
+                                </td>
+                                <td>Producto Terminado</td>
+                            {% endif %}
+                            <td data-search='{{ movimiento.get_tipo_display }}'>
+                                {% if movimiento.tipo == 'ENTRADA' %}
+                                    <span class='estado estado-activo'>Entrada</span>
+                                {% else %}
+                                    <span class='estado estado-deshabilitado'>Salida</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ movimiento.get_motivo_display }}</td>
+                            <td data-order='{{ movimiento.cantidad|unlocalize }}'>
+                                {{ movimiento.cantidad|floatformat:"-3" }} {{ unidad }}
+                            </td>
+                            <td>
+                                {% if movimiento.costo_unitario is not None %}
+                                    ${{ movimiento.costo_unitario|floatformat:"2g" }} por {{ unidad }}
+                                {% else %}
+                                    Sin registro
+                                {% endif %}
+                            </td>
+                            <td data-order='{{ movimiento.saldo_resultante|unlocalize }}'>
+                                {{ movimiento.saldo_resultante|floatformat:"-3" }} {{ unidad }}
+                            </td>
+                            <td>{{ movimiento.responsable.username|default:"Sin responsable" }}</td>
+                            <td>
+                                {% if movimiento.materia_prima_id %}
+                                    <p class='movimiento-observacion-texto'>
+                                        {{ movimiento.observacion|default:"—" }}
+                                    </p>
+                                    {% if perms.interna.change_movimientomateriaprima %}
+                                        <div class='acciones'>
+                                            <a href="{% url 'movimiento_observacion_editar' movimiento.pk %}">
+                                                {% if movimiento.observacion %}Editar{% else %}Agregar{% endif %}
+                                            </a>
+                                        </div>
+                                    {% endif %}
+                                    {% else %}
+                                        <p class='movimiento-observacion-texto'>
+                                            {% if movimiento.pedido_id %}
+                                                {% if perms.interna.view_pedido %}
+                                                    <a href="{% url 'pedido_detalles' movimiento.pedido_id %}">
+                                                        Pedido #{{ movimiento.pedido_id }}
+                                                    </a>
+                                                {% else %}
+                                                    Pedido #{{ movimiento.pedido_id }}
+                                                {% endif %}
+                                            {% else %}
+                                                {{ movimiento.observacion|default:"—" }}
+                                            {% endif %}
+                                        </p>
+
+                                        {% if movimiento.es_baja and perms.interna.view_producto and perms.interna.registrar_baja_producto %}
+                                            <div class='acciones'>
+                                                <a href="{% url 'baja_producto_observacion_editar' movimiento.pk %}">
+                                                    Editar
+                                                </a>
+                                            </div>
+                                        {% endif %}
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endwith %}
                 {% endfor %}
             </tbody>
         </table>    
+    {% endif %}
     </section>
 </main>
 {% endblock %}
 
 {% block extra_js %}
 <script src="{% static 'interna/js/filtro_fechas.js' %}"></script>
+
+<script>
+    const tablaFabricaciones = document.getElementById('tabla-fabricaciones');
+
+    if (tablaFabricaciones) {
+        const dialogo = document.getElementById('detalle-fabricacion');
+        const contenido = document.getElementById('contenido-detalle-fabricacion');
+
+        tablaFabricaciones.addEventListener('click', function (evento) {
+            const boton = evento.target.closest('[data-ver-fabricacion]');
+            if (!boton) return;
+
+            const detalle = boton.nextElementSibling;
+            contenido.replaceChildren(detalle.content.cloneNode(true));
+            dialogo.showModal();
+        });
+    }
+</script>
 {% endblock %}

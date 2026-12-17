@@ -11,7 +11,7 @@ from django.db.models import F, Q
 from django.conf import settings
 from decimal import Decimal
 from django.core import signing
-from django.http import Http404
+from django.http import FileResponse, Http404
 from django.template.loader import render_to_string
 from transbank.webpay.webpay_plus.transaction import Transaction as WpTx
 from transbank.common.integration_commerce_codes import IntegrationCommerceCodes
@@ -19,20 +19,12 @@ from transbank.common.integration_api_keys import IntegrationApiKeys
 from rest_framework.exceptions import PermissionDenied as PermisoResenaDenegado
 from uuid import UUID
 from urllib.parse import quote
-from interna.models import Producto, DetallePedido, Pedido, CategoriaProducto, Resena, PreguntaFrecuente, ProductoVariante
+from interna.models import Producto, DetallePedido, Pedido, CategoriaProducto, Resena, PreguntaFrecuente, ProductoVariante, MovimientoProducto
 from .models import Cliente
 from interna.views import generar_comprobante_pdf
 from .serializers import ConsultaCrearSerializer
-from .serializers import (
-    ProductoSerializer,
-    PedidoSerializer,
-    CategoriaProductoSerializer,
-    RegistroClienteSerializer,
-    LoginCorreoSerializer,
-    MiCuentaSerializer,
-    ResenaCrearSerializer,
-    ResenaPublicaSerializer,
-    PreguntaFrecuenteSerializer,
+from .serializers import (ProductoSerializer, PedidoSerializer, CategoriaProductoSerializer, RegistroClienteSerializer,
+    LoginCorreoSerializer, MiCuentaSerializer, ResenaCrearSerializer, ResenaPublicaSerializer, PreguntaFrecuenteSerializer,
     DatosCompradorSerializer
 )
 
@@ -370,6 +362,16 @@ class WebpayRetornoView(APIView):
                     transaction.set_rollback(True)
                     return redirect(f"{frontend}/carrito?pago=sin-stock")
 
+                MovimientoProducto.objects.create(
+                    producto_id=detalle.producto_id,
+                    variante_id=detalle.variante_id,
+                    pedido=pedido,
+                    tipo='SALIDA',
+                    motivo='VENTA',
+                    cantidad=detalle.cantidad,
+                    saldo_resultante=inventario.values_list('stock_actual', flat=True).get()
+                )
+
             transaction.on_commit(
                 lambda: enviar_correo_compra(pedido.pk, frontend),
                 robust=True,
@@ -379,6 +381,7 @@ class WebpayRetornoView(APIView):
 
 class CompraDetailView(APIView):
     permission_classes = [AllowAny]
+    como_pdf = False
 
     def get(self, request, id_compra):
         pedidos = (Pedido.objects.filter(Q(tipo_pedido='normal', estado='pagado') | Q(tipo_pedido='personalizado'))
@@ -395,6 +398,15 @@ class CompraDetailView(APIView):
                 pedidos = pedidos.none()
 
         pedido = get_object_or_404(pedidos, id_compra=id_compra)
+
+        if self.como_pdf:
+            if pedido.tipo_pedido != 'normal' or pedido.estado != 'pagado' or pedido.cancelado:
+                raise Http404
+
+            respuesta = FileResponse(generar_comprobante_pdf(pedido), as_attachment=True, filename=f'Comprobante_Pedido_{pedido.pk}.pdf', content_type='application/pdf')
+            respuesta['Cache-Control'] = 'private, no-store'
+            return respuesta
+
         datos = PedidoSerializer(pedido, context={'request': request}).data
 
         datos['puede_resenar'] = (pedido.tipo_pedido == 'normal' and pedido.estado == 'pagado' and pedido.etapa == 'entregado'

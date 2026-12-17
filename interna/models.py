@@ -18,13 +18,7 @@ class CategoriaProducto(models.Model):
         return self.nombre
 
 class MateriaPrima(models.Model):
-    UNIDADES_MEDIDA = [
-        ('KG', 'Kilogramos'),
-        ('G', 'Gramos'),
-        ('M', 'Metros'),
-        ('CM', 'Centímetros'),
-        ('UN', 'Unidad'),
-    ]
+    UNIDADES_MEDIDA = [('KG', 'Kilogramos'), ('G', 'Gramos'), ('M', 'Metros'), ('CM', 'Centímetros'), ('UN', 'Unidad')]
 
     nombre = models.CharField(max_length=100)
     cantidad_actual = models.DecimalField(max_digits=10, decimal_places=3, default=0, editable=False)
@@ -46,10 +40,7 @@ class MateriaPrima(models.Model):
         return f"{self.nombre} ({self.cantidad_actual} {self.unidad_de_medida})"
 
 class MovimientoMateriaPrima(models.Model):
-    TIPOS = [
-        ("ENTRADA", "Entrada"),
-        ("SALIDA", "Salida")
-    ]
+    TIPOS = [("ENTRADA", "Entrada"), ("SALIDA", "Salida")]
 
     MOTIVOS = [
         ("INICIAL", "Stock Inicial"),
@@ -66,29 +57,22 @@ class MovimientoMateriaPrima(models.Model):
     motivo = models.CharField(max_length=20, choices=MOTIVOS)
     orden_compra = models.ForeignKey('OrdenCompra', on_delete=models.PROTECT, null=True, blank=True, related_name='movimientos')
     cantidad = models.DecimalField(max_digits=10, decimal_places=3)
+    costo_unitario = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, editable=False)
     saldo_resultante = models.DecimalField(max_digits=10, decimal_places=3 )
     responsable = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
     observacion = models.CharField(max_length=300, blank=True)
     fabricacion_personalizada = models.ForeignKey('FabricacionPedidoPersonalizado', on_delete=models.PROTECT, null=True, blank=True, related_name='movimientos')
+    fabricacion_catalogo = models.ForeignKey('MovimientoProducto', on_delete=models.PROTECT, null=True, blank=True, related_name='consumos')
 
     class Meta:
         ordering = ["-fecha", "-pk"]
         constraints = [
-            models.CheckConstraint(
-                condition=models.Q(cantidad__gt=0),
-                name="mov_mp_cantidad_positiva"
-            ),
-            models.CheckConstraint(
-                condition=models.Q(saldo_resultante__gte=0),
-                name="mov_mp_saldo_no_negativo"
-            )
+            models.CheckConstraint(condition=models.Q(cantidad__gt=0), name="mov_mp_cantidad_positiva"),
+            models.CheckConstraint(condition=models.Q(saldo_resultante__gte=0), name="mov_mp_saldo_no_negativo")
         ]
 
     def __str__(self):
-        return(
-            f"{self.get_tipo_display()} - "
-            f"{self.materia_prima.nombre}: {self.cantidad}"
-        )
+        return(f"{self.get_tipo_display()} - " f"{self.materia_prima.nombre}: {self.cantidad}")
     
 class Producto(models.Model):
     categoria = models.ForeignKey(CategoriaProducto, on_delete=models.CASCADE)
@@ -213,12 +197,7 @@ class ProductoMateriaPrima(models.Model):
         return f"{self.producto.nombre} - {self.materia_prima.nombre}"
 
     class Meta:
-        constraints = [
-            models.UniqueConstraint(
-                fields=["producto", "materia_prima"],
-                name = "producto_materia_prima_unica"
-            )
-        ]
+        constraints = [models.UniqueConstraint(fields=["producto", "materia_prima"], name = "producto_materia_prima_unica")]
 
 class Pedido(models.Model):
     id_compra = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
@@ -236,11 +215,10 @@ class Pedido(models.Model):
     comuna_entrega = models.CharField(max_length=100, blank=True, default='')
     costo_envio = models.DecimalField(max_digits=10, decimal_places=0, default=0, validators=[MinValueValidator(Decimal('0'))], editable=False)
 
-    TIPOS_ENTREGA = [
-        ('envio',  'Envío a domicilio'),
-        ('retiro', 'Retiro en tienda'),
-    ]
+    TIPOS_ENTREGA = [('envio',  'Envío a domicilio'), ('retiro', 'Retiro en tienda')]
+
     tipo_entrega = models.CharField(max_length=10, choices=TIPOS_ENTREGA, default='retiro')
+
     ETAPAS = [
         ('en_confeccion', 'En confección'),
         ('listo', 'Listo'),
@@ -248,12 +226,10 @@ class Pedido(models.Model):
         ('disponible_retiro', 'Disponible para retiro'),
         ('entregado', 'Entregado'),
     ]
+
     etapa = models.CharField(max_length=20, choices=ETAPAS, null=True, blank=True, verbose_name='Etapa de preparación')
 
-    TIPOS_PEDIDO = [
-        ('normal', 'Compra de Catálogo'),
-        ('personalizado', 'Pedido Personalizado'),
-    ]
+    TIPOS_PEDIDO = [('normal', 'Compra de Catálogo'), ('personalizado', 'Pedido Personalizado')]
 
     tipo_pedido = models.CharField(max_length=20, choices=TIPOS_PEDIDO, default='normal')
     adelanto_requerido = models.DecimalField(max_digits=10, decimal_places=0, default=0, validators=[MinValueValidator(Decimal('0'))])
@@ -614,8 +590,46 @@ class BajaProducto(models.Model):
             )
         ]
 
+    tipo = 'SALIDA'
+    es_baja = True
+    costo_unitario = None
+
+    def get_tipo_display(self):
+        return 'Salida'
+
+    def get_motivo_display(self):
+        return 'Baja'
+
+    @property
+    def observacion(self):
+        return self.motivo
+
     def __str__(self):
         return (
             f'Baja {self.pk} - {self.producto} '
             f'- {self.cantidad} unidades'
         )
+
+class MovimientoProducto(models.Model):
+    MOTIVOS = [('FABRICACION', 'Fabricación'), ('VENTA', 'Venta'), ('BAJA', 'Baja'),]
+
+    producto = models.ForeignKey(Producto, on_delete=models.PROTECT)
+    variante = models.ForeignKey(ProductoVariante, on_delete=models.PROTECT, null=True, blank=True)
+    pedido = models.ForeignKey('Pedido', on_delete=models.SET_NULL, null=True, blank=True, related_name='movimientos_producto')
+    tipo = models.CharField(max_length=7, choices=MovimientoMateriaPrima.TIPOS)
+    motivo = models.CharField(max_length=12, choices=MOTIVOS)
+    cantidad = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    saldo_resultante = models.PositiveIntegerField()
+    costo_materiales_total = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    fecha = models.DateTimeField(auto_now_add=True)
+    responsable = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+
+    class Meta:
+        ordering = ['-fecha', '-pk']
+
+    @property
+    def costo_unitario(self):
+        if self.costo_materiales_total is None or not self.cantidad:
+            return None
+
+        return (self.costo_materiales_total / self.cantidad).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)

@@ -173,6 +173,7 @@ export const Checkout = () => {
   const envioValido = Boolean(regionSeleccionada && regionSeleccionada.costo_envio !== null && comunaValida);
   const faltaEnvio = tipoEntrega === "envio" && !envioValido;
   const subtotal = Number(carrito.subtotal_productos ?? carrito.total);
+  const descuentoProductos = carrito.detalles.reduce((acumulado, item) => acumulado + Number(item.descuento_total ?? 0), 0);
   const costoEnvio = tipoEntrega === "envio" && envioValido
     ? Number(regionSeleccionada.costo_envio)
     : 0;
@@ -395,9 +396,16 @@ export const Checkout = () => {
 
           <div className='border-top pt-3'>
             <div className='d-flex justify-content-between gap-3 mb-2'>
-              <span>Productos</span>
-              <span>{formatoPrecio(subtotal)}</span>
+              <span>{descuentoProductos > 0 ? 'Productos antes del descuento' : 'Productos'}</span>
+              <span>{formatoPrecio(subtotal + descuentoProductos)}</span>
             </div>
+
+            {descuentoProductos > 0 && (
+              <div className='d-flex justify-content-between gap-3 mb-2 text-success'>
+                <span>Descuentos</span>
+                <strong>−{formatoPrecio(descuentoProductos)}</strong>
+              </div>
+            )}
 
             <div className='d-flex justify-content-between gap-3 mb-3'>
               <span>{tipoEntrega === 'envio' ? 'Envío' : 'Retiro en Tienda'}</span>
@@ -435,14 +443,21 @@ export const Checkout = () => {
             />
 
             <span>
-              Acepto los términos y condiciones y el tratamiento de datos.
+              Acepto los {' '}              
+              <a href="/documentos/terminos-y-condiciones.pdf" target="_blank" rel="noopener noreferrer">
+                Términos y Condiciones de Compra
+              </a> 
+              {' '} y la {' '}
+              <a href="/documentos/aviso-tratamiento-datos.pdf" target="_blank" rel="noopener noreferrer">
+                Política de Tratamiento de Datos Personales
+              </a>
             </span>
           </label>
 
           <button type="submit" className="btn boton-principal checkout-pagar" disabled={enviando || cargandoCuenta || Boolean(errorCuenta) || faltaEnvio}>
             {enviando
               ? "Redirigiendo a Webpay..."
-              : "Pagar con Webpay →"}
+              : "Pagar con Webpay"}
           </button>
 
           <p className="checkout-aviso">
