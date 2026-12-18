@@ -40,7 +40,7 @@ class ProductoForm(forms.ModelForm):
     class Meta:
         model = Producto
         exclude = ["stock_actual"]
-        labels = {'tipo_descuento': 'Tipo de Descuento', 'descuento_porcentaje': 'Descuento (%)',  'descuento_monto': 'Descuento por Monto (CLP)'}
+        labels = {'stock_critico': 'Stock Crítico', 'tipo_descuento': 'Tipo de Descuento', 'descuento_porcentaje': 'Descuento (%)',  'descuento_monto': 'Descuento por Monto (CLP)'}
         widgets = {
             'nombre': forms.TextInput(attrs={'class': 'form-control'}),
             'precio': forms.NumberInput(attrs={'class': 'form-control'}),
@@ -249,6 +249,7 @@ class MaterialPrecioForm(forms.Form):
     materia_prima = forms.ModelChoiceField(
         queryset=MateriaPrima.objects.filter(estado=True),
         label='Materia prima',
+        empty_label='Selecciona un Material',
         error_messages={
             'invalid_choice': 'Selecciona una Materia Prima que se Encuentre Activa'
         }
@@ -422,7 +423,7 @@ class DetallePedidoPersonalizadoForm(forms.ModelForm):
         }
 
 class MaterialPedidoPersonalizadoForm(forms.ModelForm):
-    materia_prima = forms.ModelChoiceField(label='Materia Prima', queryset=MateriaPrima.objects.filter(estado=True,).order_by('nombre'))
+    materia_prima = forms.ModelChoiceField(label='Materia Prima', queryset=MateriaPrima.objects.filter(estado=True,).order_by('nombre'), empty_label='Selecciona un Material')
 
     class Meta:
         model = MaterialPedidoPersonalizado
@@ -561,7 +562,7 @@ class ProveedorForm(forms.ModelForm):
         return rut
 
 class OrdenCompraForm(forms.ModelForm):
-    proveedor = forms.ModelChoiceField(queryset=Proveedor.objects.filter(activo=True))
+    proveedor = forms.ModelChoiceField(queryset=Proveedor.objects.filter(activo=True), empty_label='Selecciona un Proveedor')
 
     class Meta:
         model = OrdenCompra
@@ -577,7 +578,7 @@ class OrdenCompraForm(forms.ModelForm):
         return self.cleaned_data['numero_documento'].strip().upper()
 
 class DetalleOrdenCompraForm(forms.ModelForm):
-    materia_prima = forms.ModelChoiceField(queryset=MateriaPrima.objects.filter(estado=True).order_by('nombre'))
+    materia_prima = forms.ModelChoiceField(queryset=MateriaPrima.objects.filter(estado=True).order_by('nombre'), empty_label='Selecciona un Material')
 
     class Meta:
         model = DetalleOrdenCompra

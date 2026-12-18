@@ -83,6 +83,10 @@ body {
     font: inherit;
 }
 
+.filtros-barra-busqueda input {
+    width: min(100%, 24rem);
+}
+
 .filtros-barra-acciones {
     display: flex;
     gap: 0.5rem;

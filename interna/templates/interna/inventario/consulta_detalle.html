@@ -41,12 +41,12 @@
             {% if consulta.es_personalizado %}
                 <div class='bg-light rounded p-3 mb-4'>
                     <p class='mb-0'>
-                        <strong>Entrega:</strong>{{ consulta.get_tipo_entrega_display|default:"Sin especificar" }}
+                        <strong>Entrega:</strong> {{ consulta.get_tipo_entrega_display|default:"Sin especificar" }}
                     </p>
 
                     {% if consulta.tipo_entrega == 'envio' %}
                         <p class='mt-2 mb-0 text-break'>
-                            <strong>Dirección:</strong>{{ consulta.direccion_entrega }}
+                            <strong>Dirección:</strong> {{ consulta.direccion_entrega }}
                         </p>
                     {% endif %}
                 </div>

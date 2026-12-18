@@ -27,16 +27,22 @@
     </header>
 
     <section class="inventario-panel">
-    <form method="get" class="filtros">
-        <input type="text"
-               name="q"
-               value="{{ q }}"
-               placeholder="Código del pedido (UUID)"
-               autocomplete="off">
-        <button type="submit">Buscar</button>
-        {% if q %}
-            <a href="{% url 'pedido_listar' %}">Limpiar</a>
-        {% endif %}
+    <form method="get" class="filtros-barra">
+        <div class="filtros-barra-busqueda">
+            <label for="buscar-pedido">Código del Pedido</label>
+            <input type="text"
+                   id="buscar-pedido"
+                   name="q"
+                   value="{{ q }}"
+                   placeholder="Pega el código (UUID)"
+                   autocomplete="off">
+        </div>
+        <div class="filtros-barra-acciones">
+            <button type="submit" class="boton-crear">Buscar</button>
+            {% if q %}
+                <a href="{% url 'pedido_listar' %}" class="boton-crear filtros-barra-limpiar">Limpiar</a>
+            {% endif %}
+        </div>
     </form>
 
     <table id="tabla-pedidos"
